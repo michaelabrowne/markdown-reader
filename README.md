@@ -11,6 +11,8 @@ A Mac and Windows app for reading and editing markdown files, with a clean black
 
 Everything is bundled, so the app works offline.
 
+New to markdown? [**Learn Markdown**](https://michaelabrowne.github.io/markdown-reader/course/) is a free interactive course: short lessons with examples, and exercises that check your work as you type.
+
 ## Requirements
 
 - macOS 13 (Ventura) or later, on Apple silicon or Intel.
@@ -94,6 +96,7 @@ The app is written to `dist\windows\Markdown Reader`, with a zip and (with Inno 
 | `win/installer.iss` | The Inno Setup installer. |
 | `win/selftest/` | A document the GitHub build opens in the finished Windows app, to check the page draws tables, images and diagrams. |
 | `.github/workflows/windows.yml` | Builds and tests the Windows app on GitHub. |
+| `course/index.html` | The Learn Markdown course, published with GitHub Pages. |
 
 To change the guide, edit `web/guide.md` and rebuild. To try the page in a browser, open `web/index.html` directly or serve the folder:
 
