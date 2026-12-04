@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and bookish
+   IDEA a well-set printed page on a reading desk: the document is the picture
+   PICTURE the rendered markdown itself, typeset like a journal article, outline in the margin
+   COLOUR plain black on white, neutral greys for the chrome, no accent colour
+   TYPE Spectral for the reading text and headings, Inter for the chrome, the system monospace for code
+   LAYOUT files rail left, page centred, outline right; on a phone the page alone with a drawer */
+:root{color-scheme:light;--bg:#ffffff;--ink:#111111;--mute:#666666;--rail:#f7f7f7;--line:#e3e3e3;--acc:#111111;--accbg:#ececec;--code:#f6f6f6;--hl:#fff2a8;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);height:100%}
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;font-weight:600;font-size:15px}
+.brand svg{flex:none}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 10px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn:focus-visible,.doc a:focus-visible,.files button:focus-visible,.toc a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.btn.wide{grid-column:1/-1}
+#filter{margin:0 12px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.files{list-style:none;margin:0;padding:0 8px 12px;overflow:auto;flex:1}
+.files li{display:flex;align-items:center;border-radius:8px}
+.files li.cur{background:var(--accbg)}
+.files li.cur .fn{color:var(--acc);font-weight:600}
+.files .fn{flex:1;text-align:left;border:0;background:none;padding:9px 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.files .fn small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.files .x{border:0;background:none;width:32px;height:32px;cursor:pointer;color:var(--mute);border-radius:6px;opacity:0}
+.files li:hover .x,.files li.cur .x{opacity:1}
+.files .x:hover{color:var(--ink);background:var(--line)}
+.empty{color:var(--mute);font-size:13px;padding:8px 12px}
+.foot{border-top:1px solid var(--line);padding:10px 16px;color:var(--mute);font-size:13px}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h1{font:600 15px Inter,sans-serif;margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 120px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 12px;min-height:34px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--accbg);color:var(--acc);font-weight:600}
+#menu{display:none}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 230px;overflow:hidden}
+.stage.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.stage.edit{grid-template-columns:minmax(0,1fr)}
+.stage.split .toc,.stage.edit .toc,.stage.edit #view,.stage.read .ed{display:none}
+.ed{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--code);overflow:hidden}
+.tools{display:flex;flex-wrap:wrap;gap:2px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.tools button{border:0;background:none;min-width:34px;height:34px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--mute)}
+.tools button:hover{background:var(--line);color:var(--ink)}
+.tools i{width:1px;background:var(--line);margin:6px 4px}
+#src{flex:1;border:0;resize:none;padding:22px 28px;background:none;color:var(--ink);font:14px/1.6 var(--mono);width:100%;tab-size:2}
+#view{overflow:auto;scroll-behavior:smooth}
+.doc{max-width:var(--w,50rem);margin:0 auto;padding:40px clamp(18px,4vw,48px) 30vh;font:var(--fs,18px)/1.7 Spectral,Georgia,serif}
+.doc h1,.doc h2,.doc h3,.doc h4{font-weight:700;line-height:1.15;letter-spacing:-.01em;margin:1.8em 0 .5em;text-wrap:balance;scroll-margin-top:16px}
+.doc h1{font-size:2.1em;margin-top:.2em}
+.doc h2{font-size:1.5em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+.doc h3{font-size:1.2em}
+.doc h4,.doc h5,.doc h6{font-size:1em}
+.doc a{color:var(--acc);text-underline-offset:3px}
+.doc img{max-width:100%;border-radius:6px}
+.doc blockquote{margin:1.2em 0;padding:.2em 1.1em;border-left:3px solid var(--acc);color:var(--mute);font-style:italic}
+.doc code{font:.84em var(--mono);background:var(--code);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;overflow-wrap:anywhere}
+.doc pre{position:relative;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;line-height:1.55}
+.doc pre code{border:0;padding:0;background:none;overflow-wrap:normal;font-size:.78em;white-space:pre}
+.doc pre.plain{line-height:1.25}
+.doc pre.plain code{display:inline-block}
+.doc pre .cp{position:absolute;top:8px;right:8px;font:12px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 8px;cursor:pointer;opacity:0}
+.doc pre:hover .cp,.doc pre .cp:focus{opacity:1}
+.doc .tw{overflow-x:auto;margin:1.2em 0}
+.doc table{border-collapse:collapse;font:15px/1.45 Inter,sans-serif;width:100%}
+.doc td code,.doc th code{overflow-wrap:normal;word-break:normal;font-size:.85em}
+.doc th,.doc td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.doc th{border-bottom:2px solid var(--ink);font-weight:600}
+.doc hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+.doc li{margin:.25em 0}
+.doc li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
+.doc input[type=checkbox]{accent-color:var(--acc);margin-right:.5em;transform:translateY(1px)}
+.doc mark{background:var(--hl);color:inherit}
+.doc kbd{font:.8em var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.05em .4em;background:var(--code)}
+.doc details{border:1px solid var(--line);border-radius:8px;padding:.4em 1em;margin:1em 0}
+.doc summary{cursor:pointer;font:500 15px Inter,sans-serif}
+.doc .fm{font:13px/1.5 Inter,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:2em;display:grid;grid-template-columns:max-content 1fr;gap:2px 14px}
+.doc .fm b{font-weight:600;color:var(--ink)}
+.doc .al{font-style:normal;color:var(--ink);border-left-width:4px;background:color-mix(in srgb,var(--c) 9%,transparent);border-left-color:var(--c);border-radius:0 8px 8px 0;padding:.6em 1.1em}
+.doc .al>.at{font:600 14px Inter,sans-serif;color:var(--c);margin:.3em 0 .2em}
+.doc .mm{text-align:center;margin:1.5em 0}
+.doc .mm svg{max-width:100%;height:auto}
+.hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#0b3d91}
+.hljs-string,.hljs-attr,.hljs-template-tag{color:#1a6b2f}
+.hljs-number,.hljs-literal,.hljs-symbol{color:#9a4a00}
+.hljs-comment,.hljs-quote{color:var(--mute);font-style:italic}
+.hljs-title,.hljs-section,.hljs-name{color:#6a1b9a}
+.hljs-type,.hljs-class,.hljs-variable{color:#8c1d40}
+.toc{border-left:1px solid var(--line);overflow:auto;padding:28px 14px 28px 18px;font-size:13px}
+.toc b{display:block;font-weight:600;margin-bottom:8px}
+.toc a{display:block;color:var(--mute);text-decoration:none;padding:4px 8px;border-left:2px solid transparent;line-height:1.35}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--acc);border-left-color:var(--acc);font-weight:500}
+.toc .l3{padding-left:20px}.toc .l4{padding-left:32px}
+.drop{position:fixed;inset:12px;border:3px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font:600 22px Inter,sans-serif;color:var(--acc);z-index:9}
+body.dragging .drop{display:grid}
+.native #openD{display:none}
+.native #newD{grid-column:auto}
+.native .bar h1{visibility:hidden}
+.native.nofiles .app{grid-template-columns:minmax(0,1fr)}
+.native.nofiles .rail{display:none}
+.note{font-size:12px;color:var(--mute)}
+@media(max-width:1100px){.stage.read{grid-template-columns:minmax(0,1fr)}.stage.read .toc{display:none}}
+@media(max-width:760px){
+.app{grid-template-columns:minmax(0,1fr)}
+.rail{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:5;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0004}
+body.nav .rail{transform:none}
+#menu{display:inline-flex}
+.stage.split{grid-template-columns:minmax(0,1fr)}
+.stage.split #view{display:none}
+#fsz{display:none}
+}
+@media(prefers-reduced-motion:reduce){.rail{transition:none}#view{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="24" height="20" rx="4" fill="#111"/><path d="M6 17V9l3.5 4L13 9v8M17 9v8m-3-3 3 3 3-3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Markdown Reader</div>
+    <div class="acts">
+      <button class="btn" id="openF" title="Open files (⌘O)">Open files</button>
+      <button class="btn" id="openD">Open folder</button>
+      <button class="btn wide" id="newD">New document</button>
+    </div>
+    <input id="filter" type="search" placeholder="Filter documents" aria-label="Filter documents">
+    <ul class="files" id="files"></ul>
+    <div class="foot">Drop .md files anywhere. Documents stay in this browser only.</div>
+  </aside>
+  <main class="main">
+    <div class="bar">
+      <button class="btn" id="menu" aria-label="Show documents">☰</button>
+      <h1 id="title">Untitled</h1>
+      <span class="note" id="stats"></span>
+      <div class="seg" role="group" aria-label="View mode">
+        <button data-m="read" class="on">Read</button><button data-m="split">Split</button><button data-m="edit">Edit</button>
+      </div>
+      <div class="seg" id="fsz" role="group" aria-label="Text size">
+        <button data-f="-1" aria-label="Smaller text">A−</button><button data-f="1" aria-label="Larger text">A+</button><button data-f="w" aria-label="Toggle wide page" id="wide">↔</button>
+      </div>
+      <button class="btn" id="copy">Copy</button>
+    </div>
+    <div class="stage read" id="stage">
+      <div class="ed">
+        <div class="tools" id="tools" role="toolbar" aria-label="Formatting">
+          <button data-t="h" title="Heading" aria-label="Heading"><b>H</b></button><button data-t="b" title="Bold (⌘B)" aria-label="Bold"><b>B</b></button><button data-t="i" title="Italic (⌘I)" aria-label="Italic"><i style="width:auto;background:none;margin:0">I</i></button><button data-t="s" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button><i></i>
+          <button data-t="ul" title="Bulleted list" aria-label="Bulleted list">•</button><button data-t="ol" title="Numbered list" aria-label="Numbered list">1.</button><button data-t="task" title="Task" aria-label="Task">☐</button><button data-t="q" title="Quote" aria-label="Quote">❝</button><i></i>
+          <button data-t="c" title="Inline code" aria-label="Inline code">&lt;/&gt;</button><button data-t="pre" title="Code block" aria-label="Code block">{ }</button><button data-t="a" title="Link (⌘K)" aria-label="Link">🔗</button><button data-t="tbl" title="Table" aria-label="Table">▦</button><button data-t="hr" title="Divider" aria-label="Divider">―</button><i></i><button data-t="help" title="Markdown guide" aria-label="Markdown guide">?</button>
+        </div>
+        <textarea id="src" spellcheck="false" aria-label="Markdown source"></textarea>
+      </div>
+      <div id="view"><article class="doc" id="doc"></article></div>
+      <nav class="toc" id="toc" aria-label="Outline"></nav>
+    </div>
+  </main>
+</div>
+<div class="drop">Drop markdown files to open</div>
+<input type="file" id="pickF" multiple accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain,image/*" hidden>
+<input type="file" id="pickD" webkitdirectory multiple hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem('mdr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('mdr.' + k, JSON.stringify(v)); } catch {} } };
+
+const SAMPLE = "---\ntitle: Markdown guide\ncovers: writing markdown, and the Markdown Reader editor\n---\n# Markdown guide\n\nMarkdown is plain text with a few marks that say how it should look: `#` for a heading, `**` for bold, `-` for a list. The file stays readable as text, and a reader like this one turns it into a formatted page.\n\nThis guide is itself markdown. Press **Split** to see the source beside the result, and try changing it: the **?** button in the toolbar always brings back a fresh copy.\n\n> [!TIP]\n> The quickest way to learn is the toolbar in Edit and Split view: select some text, press a button, and watch what it types.\n\n## Quick reference\n\n| You type | You get |\n|---|---|\n| `# Title` | A top-level heading |\n| `## Section` | A section heading (down to `######`) |\n| `**bold**` | **bold** |\n| `*italic*` | *italic* |\n| `~~struck~~` | ~~struck~~ |\n| `` `code` `` | `code` |\n| `[text](https://example.com)` | [text](https://example.com) |\n| `![alt text](picture.png)` | An image |\n| `- item` | A bulleted list |\n| `1. item` | A numbered list |\n| `- [ ] task` | A checkbox |\n| `> quote` | A quotation |\n| `---` | A dividing line |\n\n## Text\n\n**Paragraphs** are separated by a blank line. Lines next to each other join into one paragraph, so you can break long lines in the source wherever you like.\n\nTo force a **line break** inside a paragraph, end the line with a backslash `\\` or with two spaces.\\\nLike this.\n\n**Emphasis:**\n\n```markdown\n*italic* or _italic_\n**bold** or __bold__\n***bold italic***\n~~strikethrough~~\n`inline code`\n```\n\nTo show a character markdown would otherwise act on, put a backslash before it: `\\*not italic\\*` gives \\*not italic\\*.\n\n## Headings\n\n```markdown\n# Document title\n## Section\n### Subsection\n#### Smaller still\n```\n\nUse one `#` heading for the title and `##` for sections. Headings down to `####` appear in the **On this page** outline on the right, and each gets an anchor you can link to (see [Links](#links-and-images)).\n\n## Lists\n\n```markdown\n- Bullets start with -, * or +\n- Keep going on the next line\n  - Indent two spaces to nest\n  - Like this\n\n1. Numbered lists start with a number and a full stop\n2. The numbers you type don't have to be in order\n3. Markdown counts them for you\n\n- [x] A finished task\n- [ ] A task still to do\n```\n\n- Bullets start with -, * or +\n  - Indent two spaces to nest\n1. Numbered lists start with a number and a full stop\n2. Markdown counts them for you\n- [x] A finished task\n- [ ] A task still to do\n\nPut a blank line before a list when it follows a paragraph, or some readers will treat it as part of the paragraph.\n\n## Links and images\n\n```markdown\n[Inline link](https://commonmark.org)\n<https://commonmark.org>               a bare address in angle brackets\n[A file next to this one](setup.md)    opens that file\n[A section of this page](#tables)      jumps to the heading\n[Reference link][spec]\n\n[spec]: https://spec.commonmark.org\n```\n\nPlain addresses like https://commonmark.org become links on their own.\n\n**Section links** use the heading's text in lower case, with spaces turned into hyphens and punctuation dropped: `## Editor tips` becomes `#editor-tips`.\n\n**Images** use the same form with `!` in front:\n\n```markdown\n![A diagram of the player](img/player.png)\n```\n\nPaths are relative to the markdown file, so keep pictures in a folder beside it. In the Mac app they appear as soon as the file is open; in the browser version, use **Open folder** so the pictures come along.\n\n## Quotes and callouts\n\n```markdown\n> A quotation. It can run over several lines\n> and contain **formatting**.\n```\n\n> A quotation. It can run over several lines and contain **formatting**.\n\n**Callouts** are quotes that start with a label. There are five:\n\n```markdown\n> [!NOTE]\n> Background the reader should know.\n```\n\n> [!NOTE]\n> Background the reader should know.\n\n> [!TIP]\n> A better way to do something.\n\n> [!IMPORTANT]\n> Something the reader must not miss.\n\n> [!WARNING]\n> Something that could go wrong.\n\n> [!CAUTION]\n> Something that will cause harm if ignored.\n\n## Code\n\nInline code goes between single backticks: `npm install`. If the code itself has a backtick, use two: ``` `` a ` b `` ```.\n\n**Code blocks** go between lines of three backticks. Name the language after the opening backticks to get colour highlighting:\n\n````markdown\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n````\n\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n\nCommon names: `js`, `ts`, `python`, `swift`, `rust`, `go`, `java`, `kotlin`, `sh`, `json`, `yaml`, `html`, `css`, `sql`, `diff`.\n\nLeave the language off (or write `text`) for output, listings and drawings: the block is shown exactly as typed, with no colour. Every code block has a **Copy** button in its top corner.\n\n## Tables\n\n```markdown\n| Shortcut | Action        | Notes        |\n|:---------|:-------------:|-------------:|\n| ⌘B       | Bold          | Left aligned |\n| ⌘I       | Italic        | Centred      |\n| ⌘K       | Link          | Right        |\n```\n\n| Shortcut | Action | Notes |\n|:---|:---:|---:|\n| ⌘B | Bold | Left aligned |\n| ⌘I | Italic | Centred |\n| ⌘K | Link | Right |\n\n- The second line is required: it separates the heading row from the rest.\n- Colons in that line set alignment: `:---` left, `:---:` centre, `---:` right.\n- The columns don't need to line up in the source, though it is easier to read when they do.\n- To put a `|` inside a cell, write `\\|`.\n- Keep cells short. For long text, a list under a heading usually reads better than a table.\n\nThe **▦** button in the toolbar inserts a two-column table to start from.\n\n## Diagrams\n\n### Mermaid\n\nA code block named `mermaid` is drawn as a diagram:\n\n````markdown\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n````\n\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n\nMermaid also draws sequence diagrams, timelines, pie charts and more:\n\n```mermaid\nsequenceDiagram\n  You->>Reader: Open README.md\n  Reader->>You: Formatted page\n  You->>Reader: Edit in Split view\n  Reader-->>You: Live preview\n```\n\nThe full syntax is at [mermaid.js.org](https://mermaid.js.org/intro/).\n\n### Text drawings\n\nBox-drawing characters in a plain code block make diagrams that also read well as text, in a terminal or on GitHub:\n\n```\n┌──────────┐     ┌──────────┐\n│  Editor  │ ──▶ │  Reader  │\n└──────────┘     └──────────┘\n```\n\nEvery line of a drawing must be the same number of characters wide, or the right-hand edges won't meet. The editor uses a fixed-width font, so if the edges look ragged in Edit view, they are ragged in the file. Wide drawings stretch past the reading column so they show whole.\n\n## Other things you can use\n\n**Front matter**: lines between `---` at the very top of a file are details about the document, shown in the small box at the top of the page.\n\n```markdown\n---\ntitle: Release notes\ndate: 2026-12-04\n---\n```\n\n**Dividing line**: `---` on a line of its own, with a blank line above it (directly under text, `---` turns that text into a heading).\n\n**A little HTML** works for things markdown has no mark for:\n\n```markdown\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save.\nThis is <mark>highlighted<\/mark>.\nH<sub>2<\/sub>O and E = mc<sup>2<\/sup>\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n```\n\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save. This is <mark>highlighted<\/mark>. H<sub>2<\/sub>O and E = mc<sup>2<\/sup>.\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n\nScripts, forms and styles in HTML are removed for safety. Footnotes (`[^1]`) are not supported.\n\n---\n\n## Editor tips\n\n### Views\n\n| View | Shortcut | Use it for |\n|---|---|---|\n| Read | ⌘1 | Reading, with the outline beside the page |\n| Split | ⌘2 | Writing with a live preview; the preview scrolls with the source |\n| Edit | ⌘3 | Writing with the whole window |\n\n⌘1 to ⌘3 work in the Mac app. In both versions, ⌘E switches between Read and Edit, and ⌘\\ turns Split on and off.\n\n### The toolbar\n\nThe buttons above the source work on whatever you have selected. With nothing selected they type a placeholder and select it, ready for you to type over.\n\n| Button | Shortcut | What it does |\n|---|---|---|\n| **H** | | Makes the line a `##` heading |\n| **B** | ⌘B | Bold |\n| *I* | ⌘I | Italic |\n| ~~S~~ | | Strikethrough |\n| • | | Bulleted list, one item per selected line |\n| 1. | | Numbered list, one item per selected line |\n| ☐ | | Task list |\n| ❝ | | Quote |\n| &lt;/&gt; | | Inline code |\n| { } | | Code block |\n| 🔗 | ⌘K | Link: wraps the selection, then selects `https://` so you can paste the address |\n| ▦ | | Inserts a table |\n| ― | | Dividing line |\n| ? | | Opens this guide |\n\n### Typing faster\n\n- **Lists carry on by themselves.** Press Return at the end of a list item and the next bullet, number, checkbox or `>` is typed for you. Press Return on an empty item to end the list.\n- **Tab** types two spaces. Press it at the start of a list item to nest that item.\n- **Select several lines** before pressing •, 1., ☐ or ❝ to turn them all into list items or quotes at once.\n- **Undo** (⌘Z) and **Redo** (⇧⌘Z) step back through every change, including the toolbar's.\n- **Leave a blank line** between paragraphs, lists, tables and code blocks. Most surprises in markdown come from a missing blank line.\n\n### Reading\n\n- **On this page** on the right lists the headings and follows you as you scroll. Click one to jump there.\n- **A− and A+** change the text size (⌘− and ⌘+ in the Mac app, where ⌘0 resets it). **↔** widens the page for wide tables.\n- **Copy** copies the whole document as markdown.\n\n### In the Mac app\n\n- **Edits save to the file as you go**, the way TextEdit does; the title bar says *Edited* until they are saved. File > Revert To Saved goes back to the last saved copy, and ⌘S saves at once.\n- **The file list** shows the other markdown files in the same folder and the folders below it. Type in *Filter documents* to narrow it; ⌃⌘S hides it.\n- **Links to other files** open them in a new tab. Drop markdown files on the window or the Dock icon to open them too.\n- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.\n- File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.\n\n### In the browser version\n\n- Open files with **Open files**, **Open folder**, or by dropping them on the page.\n- Documents and edits are kept in that browser only. Use **Copy** to take your edits somewhere else.\n";
+
+const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mdr);
+const post = m => { if (NATIVE) window.webkit.messageHandlers.mdr.postMessage(m); };
+if (NATIVE) document.documentElement.classList.add('native');
+const copyText = t => NATIVE ? (post({ type: 'copy', text: t }), Promise.resolve()) : navigator.clipboard.writeText(t);
+let nfiles = [], ndir = '', nrel = '';
+const fileBase = d => 'mdr://file' + (d.abs || '').split('/').map(encodeURIComponent).join('/');
+let docs = NATIVE ? [] : store.get('docs', null) || [{ id: 'welcome', name: 'Markdown guide.md', path: 'Guide', text: SAMPLE }];
+let cur = store.get('cur', docs[0]?.id);
+let mode = store.get('mode', 'read');
+let fs = store.get('fs', 18), wide = store.get('wide', false);
+const images = new Map(); // relative path -> blob url (this visit only)
+const save = () => { if (NATIVE) return; store.set('docs', docs); store.set('cur', cur); };
+const doc = () => docs.find(d => d.id === cur) || docs[0];
+
+marked.setOptions({ gfm: true, breaks: false });
+
+function slug(t, seen) {
+  let s = t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-') || 'section';
+  let n = s, i = 1; while (seen.has(n)) n = s + '-' + i++; seen.add(n); return n;
+}
+function frontMatter(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!m) return ['', text];
+  const rows = m[1].split(/\r?\n/).map(l => l.match(/^([\w-]+):\s*(.*)$/)).filter(Boolean);
+  return ['<div class="fm">' + rows.map(r => `<b>${esc(r[1])}</b><span>${esc(r[2])}</span>`).join('') + '</div>', text.slice(m[0].length)];
+}
+const ALERTS = { NOTE: ['Note', '#1d6fd8'], TIP: ['Tip', '#0a8a52'], IMPORTANT: ['Important', '#7a3fd8'], WARNING: ['Warning', '#c27a00'], CAUTION: ['Caution', '#d32f2f'] };
+
+let mermaidP = null;
+function loadMermaid() {
+  if (!mermaidP) mermaidP = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js';
+    s.onload = () => ok(window.mermaid); s.onerror = no; document.head.appendChild(s);
+  });
+  return mermaidP;
+}
+
+function resolve(base, rel) {
+  const parts = (base ? base.split('/') : []); parts.pop();
+  for (const p of rel.split('/')) { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p); }
+  return parts.join('/');
+}
+
+let mmN = 0;
+function render() {
+  const d = doc(); if (!d) return;
+  const [fm, body] = frontMatter(d.text);
+  const html = DOMPurify.sanitize(fm + marked.parse(body), { ADD_ATTR: ['target'] });
+  const el = $('#doc'); el.innerHTML = html;
+  const seen = new Set(), heads = [];
+  el.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { h.id = slug(h.textContent, seen); heads.push(h); });
+  el.querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.before(w); w.appendChild(t); });
+  el.querySelectorAll('blockquote').forEach(b => {
+    const p = b.querySelector('p'); const m = p && p.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br>)?/i);
+    if (!m) return; const [label, c] = ALERTS[m[1].toUpperCase()];
+    p.innerHTML = p.innerHTML.slice(m[0].length); if (!p.textContent.trim()) p.remove();
+    b.className = 'al'; b.style.setProperty('--c', c);
+    const t = document.createElement('p'); t.className = 'at'; t.textContent = label; b.prepend(t);
+  });
+  const mms = [];
+  el.querySelectorAll('pre code').forEach(c => {
+    const lang = (c.className.match(/language-([\w+-]+)/) || [])[1];
+    if (lang === 'mermaid') { const div = document.createElement('div'); div.className = 'mm'; div.textContent = c.textContent; c.parentNode.replaceWith(div); mms.push(div); return; }
+    const orig = c.textContent;
+    if (!lang || lang === 'text' || lang === 'txt' || lang === 'plain') {
+      c.parentNode.classList.add('plain');
+      // Drop indentation every line shares, so indented diagrams don't waste width (Copy keeps the original).
+      const lines = orig.split('\n'), ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+      if (ind > 0 && isFinite(ind)) c.textContent = lines.map(l => l.slice(ind)).join('\n');
+    }
+    else if (window.hljs && hljs.getLanguage(lang)) { try { hljs.highlightElement(c); } catch {} }
+    const b = document.createElement('button'); b.className = 'cp'; b.textContent = 'Copy';
+    b.onclick = () => copyText(orig).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }, () => b.textContent = 'Blocked');
+    c.parentNode.appendChild(b);
+  });
+  el.querySelectorAll('img').forEach(i => {
+    const src = i.getAttribute('src') || ''; if (/^(https?:|data:|blob:)/.test(src)) return;
+    const u = NATIVE ? (d.abs ? new URL(src, fileBase(d)).href : '') : images.get(resolve(d.path ? d.path + '/' + d.name : d.name, decodeURI(src)));
+    if (u) i.src = u; else { i.alt = (i.alt || src) + ' (image not loaded — open the folder)'; }
+  });
+  el.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
+  if (mms.length) loadMermaid().then(m => {
+    m.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter' });
+    mms.forEach(async div => { try { const { svg } = await m.render('mm' + (++mmN), div.textContent); div.innerHTML = svg; } catch (e) { div.textContent = 'Diagram error: ' + (e.message || e); } });
+  }).catch(() => mms.forEach(div => div.textContent = 'Could not load the diagram library.'));
+  buildToc(heads);
+  fitPre();
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  $('#stats').textContent = `${words.toLocaleString()} words · ${Math.max(1, Math.round(words / 230))} min`;
+  $('#title').textContent = d.name;
+  document.title = d.name + ' · Markdown Reader';
+}
+
+// Plain blocks (ASCII diagrams, listings) wider than the reading column widen past it, centred, into the
+// space beside it; only if the window is still too narrow do they shrink, down to a readable size, then scroll.
+function fitPre() {
+  const room = document.getElementById('view').clientWidth - 32;
+  document.querySelectorAll('#doc pre.plain').forEach(pre => {
+    const c = pre.firstElementChild;
+    c.style.fontSize = ''; pre.style.width = ''; pre.style.marginLeft = '';
+    const col = pre.offsetWidth, need = c.offsetWidth + 40;
+    if (need <= col) return;
+    const w = Math.min(need, room);
+    pre.style.width = w + 'px';
+    pre.style.marginLeft = (col - w) / 2 + 'px';
+    if (need > room) c.style.fontSize = Math.max(10.5, parseFloat(getComputedStyle(c).fontSize) * (room - 40) / (need - 40) - 0.05) + 'px';
+  });
+}
+const fitObserver = new ResizeObserver(() => fitPre());
+fitObserver.observe(document.getElementById('view'));
+
+let spy;
+function buildToc(heads) {
+  const list = heads.filter(h => /H[1-4]/.test(h.tagName));
+  $('#toc').innerHTML = list.length ? '<b>On this page</b>' + list.map(h => `<a href="#" data-id="${esc(h.id)}" class="l${h.tagName[1]}">${esc(h.textContent)}</a>`).join('') : '';
+  spy && spy.disconnect();
+  const links = [...$('#toc').querySelectorAll('a')];
+  spy = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (vis) links.forEach(l => l.classList.toggle('on', l.dataset.id === vis.target.id));
+  }, { root: $('#view'), rootMargin: '0px 0px -70% 0px' });
+  list.forEach(h => spy.observe(h));
+}
+
+function renderFiles() {
+  const q = $('#filter').value.toLowerCase();
+  if (NATIVE) {
+    const nl = nfiles.filter(f => f.toLowerCase().includes(q));
+    $('#files').innerHTML = nl.length ? nl.map(f => { const i = f.lastIndexOf('/'); return `<li class="${f === nrel ? 'cur' : ''}"><button class="fn" data-open="${esc(f)}">${esc(f.slice(i + 1))}<small>${esc(i < 0 ? ndir.split('/').pop() : f.slice(0, i))}</small></button></li>`; }).join('') : `<li class="empty">${ndir ? 'No markdown files match.' : 'Save this document to see the other files in its folder.'}</li>`;
+    return;
+  }
+  const list = docs.filter(d => (d.path + '/' + d.name).toLowerCase().includes(q));
+  $('#files').innerHTML = list.length ? list.map(d => `<li class="${d.id === cur ? 'cur' : ''}"><button class="fn" data-id="${esc(d.id)}">${esc(d.name)}<small>${esc(d.path || 'Opened file')}</small></button><button class="x" data-x="${esc(d.id)}" aria-label="Close ${esc(d.name)}">×</button></li>`).join('') : '<li class="empty">No documents match.</li>';
+}
+
+function open(id) { cur = id; save(); $('#src').value = doc().text; render(); renderFiles(); $('#view').scrollTop = 0; document.body.classList.remove('nav'); }
+
+function setMode(m) {
+  mode = m; store.set('mode', m);
+  $('#stage').className = 'stage ' + m;
+  document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  if (m !== 'read') $('#src').focus();
+}
+function setSize() { $('#doc').style.setProperty('--fs', fs + 'px'); $('#doc').style.setProperty('--w', wide ? '68rem' : '50rem'); $('#wide').classList.toggle('on', wide); store.set('fs', fs); store.set('wide', wide); }
+
+async function addFiles(fileList) {
+  const arr = [...fileList]; let first = null;
+  for (const f of arr) {
+    const rel = f.webkitRelativePath || f.name;
+    if (f.type.startsWith('image/')) { images.set(rel, URL.createObjectURL(f)); continue; }
+    if (!/\.(md|markdown|mdown|mkd|txt)$/i.test(f.name)) continue;
+    const text = await f.text();
+    const path = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+    let d = docs.find(x => x.name === f.name && x.path === path);
+    if (d) d.text = text; else { d = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: f.name, path, text }; docs.push(d); }
+    first = first || d;
+  }
+  docs.sort((a, b) => (a.path + '/' + a.name).localeCompare(b.path + '/' + b.name));
+  save();
+  if (first) open(first.id); else { render(); renderFiles(); }
+}
+
+// events
+$('#openF').onclick = () => NATIVE ? post({ type: 'openPanel' }) : $('#pickF').click();
+$('#openD').onclick = () => $('#pickD').click();
+$('#pickF').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('#pickD').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('#newD').onclick = () => { if (NATIVE) return post({ type: 'new' }); const n = docs.filter(d => d.name.startsWith('Untitled')).length; const d = { id: Date.now().toString(36), name: `Untitled${n ? ' ' + (n + 1) : ''}.md`, path: 'New', text: '# New document\n\nStart writing here.\n' }; docs.push(d); open(d.id); setMode(innerWidth > 760 ? 'split' : 'edit'); $('#src').select(); };
+$('#filter').oninput = renderFiles;
+$('#files').onclick = e => {
+  const o = e.target.closest('[data-open]'); if (o) return post({ type: 'open', path: ndir + '/' + o.dataset.open });
+  const x = e.target.closest('[data-x]'), f = e.target.closest('[data-id]');
+  if (x) { docs = docs.filter(d => d.id !== x.dataset.x); if (!docs.length) docs = [{ id: 'welcome', name: 'Markdown guide.md', path: 'Guide', text: SAMPLE }]; if (cur === x.dataset.x) cur = docs[0].id; save(); open(cur); }
+  else if (f) open(f.dataset.id);
+};
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('#fsz').onclick = e => { const f = e.target.closest('[data-f]'); if (!f) return; if (f.dataset.f === 'w') wide = !wide; else fs = Math.min(24, Math.max(14, fs + +f.dataset.f)); setSize(); };
+$('#copy').onclick = () => copyText(doc().text).then(() => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); }, () => $('#copy').textContent = 'Blocked');
+$('#menu').onclick = () => document.body.classList.toggle('nav');
+$('#view').onclick = e => document.body.classList.remove('nav');
+let t;
+$('#src').oninput = () => { doc().text = $('#src').value; post({ type: 'change', text: doc().text }); clearTimeout(t); t = setTimeout(() => { save(); render(); }, 150); };
+$('#src').onkeydown = e => {
+  if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); return; }
+  const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (m && (k === 'b' || k === 'i' || k === 'k')) { e.preventDefault(); fmt(k === 'k' ? 'a' : k); }
+  if (e.key === 'Enter' && !m) { // continue lists
+    const s = $('#src'), v = s.value, ls = v.lastIndexOf('\n', s.selectionStart - 1) + 1, line = v.slice(ls, s.selectionStart);
+    const lm = line.match(/^(\s*)([-*+] \[[ x]\] |[-*+] |(\d+)\. |> )/);
+    if (!lm) return; e.preventDefault();
+    if (line.trim() === lm[2].trim()) { s.setRangeText('', ls, s.selectionStart, 'end'); s.dispatchEvent(new Event('input')); return; }
+    const next = lm[3] ? (+lm[3] + 1) + '. ' : lm[2].replace('[x]', '[ ]');
+    document.execCommand('insertText', false, '\n' + lm[1] + next);
+  }
+};
+function fmt(t) {
+  const s = $('#src'), a = s.selectionStart, b = s.selectionEnd, v = s.value, sel = v.slice(a, b);
+  const wrap = (l, r, ph) => { const txt = sel || ph; s.focus(); s.setSelectionRange(a, b); document.execCommand('insertText', false, l + txt + r); s.setSelectionRange(a + l.length, a + l.length + txt.length); };
+  const lines = pre => { const ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', b) < 0 ? v.length : v.indexOf('\n', b); const out = v.slice(ls, le).split('\n').map((x, i) => (typeof pre === 'function' ? pre(i) : pre) + x).join('\n'); s.focus(); s.setSelectionRange(ls, le); document.execCommand('insertText', false, out); };
+  const block = txt => { s.focus(); s.setSelectionRange(a, b); document.execCommand('insertText', false, (a && v[a - 1] !== '\n' ? '\n\n' : '') + txt); };
+  ({ b: () => wrap('**', '**', 'bold'), i: () => wrap('*', '*', 'italic'), s: () => wrap('~~', '~~', 'text'), c: () => wrap('`', '`', 'code'),
+     a: () => { wrap('[', '](https://)', 'link text'); const e = s.selectionEnd + 2; s.setSelectionRange(e, e + 8); },
+     h: () => lines('## '), ul: () => lines('- '), ol: () => lines(i => (i + 1) + '. '), task: () => lines('- [ ] '), q: () => lines('> '),
+     pre: () => wrap('```\n', '\n```', 'code'), hr: () => block('---\n'),
+     tbl: () => block('| Column | Column |\n|---|---|\n| Cell | Cell |\n') })[t]();
+}
+$('#tools').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'help') showGuide(); else fmt(b.dataset.t); };
+function showGuide() {
+  if (NATIVE) return post({ type: 'guide' });
+  let g = docs.find(x => x.id === 'welcome');
+  if (g) g.text = SAMPLE; else { g = { id: 'welcome', name: 'Markdown guide.md', path: 'Guide', text: SAMPLE }; docs.unshift(g); }
+  open('welcome');
+}
+let syncing = false;
+$('#src').onscroll = () => { if (mode !== 'split' || syncing) return; const s = $('#src'), v = $('#view'); syncing = true; v.style.scrollBehavior = 'auto'; v.scrollTop = s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight) * (v.scrollHeight - v.clientHeight); v.style.scrollBehavior = ''; requestAnimationFrame(() => syncing = false); };
+$('#toc').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.id)?.scrollIntoView(); };
+$('#doc').onclick = e => {
+  const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href');
+  if (h.startsWith('#')) { e.preventDefault(); const s = decodeURIComponent(h.slice(1)); (document.getElementById(s) || [...$('#doc').querySelectorAll('[id]')].find(x => x.id === slug(s, new Set())))?.scrollIntoView(); return; }
+  if (/^[a-z]+:/i.test(h)) { if (NATIVE) { e.preventDefault(); post({ type: 'url', url: h }); } return; }
+  e.preventDefault();
+  if (NATIVE) { if (doc().abs) post({ type: 'open', path: decodeURIComponent(new URL(h, fileBase(doc())).pathname) }); return; }
+  const d = doc(), [p, hash] = h.split('#'), target = resolve(d.path ? d.path + '/' + d.name : d.name, decodeURI(p));
+  const hit = docs.find(x => (x.path ? x.path + '/' + x.name : x.name) === target) || docs.find(x => x.name === target.split('/').pop());
+  if (hit) { open(hit.id); if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView(), 50); }
+};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), m = e.metaKey || e.ctrlKey; if (!m) return;
+  if (k === 'o') { e.preventDefault(); $('#pickF').click(); }
+  if (k === 'e') { e.preventDefault(); setMode(mode === 'read' ? 'edit' : 'read'); }
+  if (k === '\\') { e.preventDefault(); setMode(mode === 'split' ? 'read' : 'split'); }
+});
+let dc = 0;
+if (!NATIVE) {
+addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files')) { dc++; document.body.classList.add('dragging'); } });
+addEventListener('dragleave', () => { if (--dc <= 0) { dc = 0; document.body.classList.remove('dragging'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dc = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+}
+new MutationObserver(() => mmN && render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+if (!docs.find(d => d.id === cur)) cur = docs[0]?.id;
+setSize(); setMode(mode); $('#src').value = doc()?.text || ''; render(); renderFiles();
+if (NATIVE) {
+  window.mdrNative = {
+    load(p) {
+      const d = { id: 'n', name: p.name, path: '', abs: p.path || '', text: p.text };
+      if (p.guide) { d.text = SAMPLE; post({ type: 'change', text: SAMPLE, quiet: true }); }
+      docs = [d]; cur = 'n'; nfiles = p.files || []; ndir = p.dir || ''; nrel = p.rel || '';
+      const keep = $('#view').scrollTop;
+      if ($('#src').value !== d.text) $('#src').value = d.text;
+      render(); renderFiles();
+      if (p.reload) $('#view').scrollTop = keep;
+      $('.foot').textContent = ndir ? ndir.replace(/^\/Users\/[^/]+/, '~') : 'Not saved yet. Press ⌘S to save.';
+      if (!d.text.trim() && !p.path && mode === 'read') setMode('split');
+    },
+    mode: setMode,
+    size(n) { if (n === 'w') wide = !wide; else if (n === 0) fs = 18; else fs = Math.min(24, Math.max(14, fs + n)); setSize(); },
+    toggleFiles() { document.documentElement.classList.toggle('nofiles'); }
+  };
+  post({ type: 'ready' });
+}
+}
+</script>
+</body>
+</html>
