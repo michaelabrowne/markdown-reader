@@ -13,7 +13,7 @@
     <Title>Markdown Reader</Title>
     <Authors>Michael Browne</Authors>
     <Copyright>Michael Browne</Copyright>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
