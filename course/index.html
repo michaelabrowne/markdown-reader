@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Markdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, encouraging, no fuss
+   IDEA a student's workbook: worked examples on the left page, your attempt on the right, marked with a highlighter
+   PICTURE the live workbench: your markdown beside the formatted page, with checks that tick as you type
+   COLOUR white paper, black ink, highlighter yellow for progress and what matters, green for a passed check
+   TYPE Inter for the course, Spectral for formatted pages (as in Markdown Reader), system monospace for markdown
+   LAYOUT laptop: lesson list on the left, lesson on the right with source and result side by side; phone: lessons in a scrolling row, panes stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#ececec);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e2e2e2,#2e2e2e);--soft:light-dark(#f6f6f6,#1b1b1b);--hl:light-dark(#fff07a,#6b5f12);--hlink:light-dark(#111111,#fff3a0);--ok:light-dark(#0a7d4a,#4fd08f);--no:light-dark(#b8b8b8,#4a4a4a);--mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1320px;margin:0 auto;min-height:100vh}
+.rail{border-right:1px solid var(--line);padding:28px 18px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px;margin:0 0 4px}
+.brand svg{flex:none}
+.sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.meter{height:10px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--hl);transition:width .4s}
+.count{font-size:13px;color:var(--mute);margin:6px 0 18px}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.toc a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:15px;min-height:40px}
+.toc a:hover{background:var(--soft)}
+.toc a[aria-current]{background:var(--soft);font-weight:600}
+.toc b{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--no);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute)}
+.toc .done b{background:var(--hl);border-color:var(--hl);color:#111}
+.toc .done b::after{content:"✓";font-size:13px}.toc .done b span{display:none}
+.main{padding:32px clamp(16px,4vw,48px) 80px}
+.lesson[hidden]{display:none}
+.kicker{color:var(--mute);font-size:14px;margin:0 0 6px}
+h1.t{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.intro{font-size:17px;max-width:44em}
+.intro p{margin:0 0 .8em}
+.intro code,.brief code,.hint code,.sheet code{font:.88em var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.05em .35em}
+mark{background:var(--hl);color:inherit;padding:0 .15em;border-radius:2px}
+h2.h{font-size:22px;letter-spacing:-.01em;margin:34px 0 12px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}
+.ex>div{padding:14px 16px}
+.ex .src{background:var(--soft);border-right:1px solid var(--line);position:relative}
+.lab{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:500}
+.src pre{margin:0;font:13.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.note{grid-column:1/-1;border-top:1px solid var(--line);font-size:14.5px;color:var(--mute);padding:10px 16px!important}
+.copy{position:absolute;top:10px;right:10px;font-size:12px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 9px;cursor:pointer}
+.task{border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin-top:8px}
+.task .top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 28px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.brief{margin:0;font-size:16px}
+.brief strong{display:block;font-size:18px;margin-bottom:4px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+.checks li{display:flex;gap:9px;align-items:flex-start}
+.checks li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:1.5px solid var(--no)}
+.checks li.ok::before{content:"✓";border-color:var(--ok);background:var(--ok);color:var(--bg);font-size:12px;font-weight:700;display:grid;place-items:center}
+.checks li.ok{color:var(--mute)}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:360px}
+.bench textarea{width:100%;height:100%;min-height:360px;resize:vertical;border:0;border-right:1px solid var(--line);background:var(--soft);color:var(--ink);font:15px/1.6 var(--mono);padding:16px;tab-size:2;outline:none}
+.bench textarea:focus{box-shadow:inset 0 0 0 2px var(--hl)}
+.bench .out{padding:4px 20px 16px;overflow:auto;max-height:640px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
+.btn:hover{background:var(--soft)}
+.btn:focus-visible,.toc a:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.status{margin-left:auto;font-size:14px;font-weight:600}
+.status.ok{background:var(--hl);color:#111;padding:4px 10px;border-radius:6px}
+details.more{border-top:1px solid var(--line);padding:0 16px}
+details.more summary{cursor:pointer;padding:12px 0;font-size:14.5px;font-weight:500}
+details.more pre{font:13.5px/1.55 var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{font-size:15px;margin:0 0 14px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:34px;flex-wrap:wrap}
+.sheet{width:100%;border-collapse:collapse;font-size:15px}
+.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+.sheet td:first-child{white-space:nowrap}
+.sheet code{white-space:pre}
+.tw{overflow-x:auto}
+/* formatted output, as Markdown Reader draws it */
+.doc{font:17px/1.65 Spectral,Georgia,serif;overflow-wrap:break-word}
+.doc>:first-child{margin-top:12px}
+.doc h1,.doc h2,.doc h3,.doc h4{font-family:Inter,system-ui,sans-serif;line-height:1.2;letter-spacing:-.01em;margin:1.2em 0 .5em}
+.doc h1{font-size:1.75em}.doc h2{font-size:1.35em;border-bottom:1px solid var(--line);padding-bottom:.2em}.doc h3{font-size:1.12em}
+.doc p,.doc ul,.doc ol,.doc blockquote,.doc table,.doc pre{margin:0 0 1em}
+.doc ul,.doc ol{padding-left:1.4em}
+.doc li>ul,.doc li>ol{margin:0}
+.doc li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
+.doc input[type=checkbox]{margin-right:.45em;accent-color:var(--ink)}
+.doc a{color:var(--ink);text-decoration-color:var(--mute);text-underline-offset:2px}
+.doc code{font:.84em var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:.08em .35em}
+.doc pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;line-height:1.5}
+.doc pre code{border:0;padding:0;background:none;font-size:.8em;white-space:pre}
+.doc pre.plain{line-height:1.25}
+.doc blockquote{border-left:3px solid var(--line);padding:.1em 0 .1em 1em;color:var(--mute)}
+.doc blockquote.al{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:0 8px 8px 0;padding:.6em 1em;color:var(--ink)}
+.doc .at{font:600 14px Inter,sans-serif;color:var(--c);margin:0 0 .3em}
+.doc blockquote>:last-child{margin-bottom:0}
+.doc .tw{overflow-x:auto;margin:0 0 1em}
+.doc table{border-collapse:collapse;font-size:.92em;margin:0}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 10px}
+.doc th{background:var(--soft);font-family:Inter,sans-serif;font-size:.9em}
+.doc img{max-width:100%;border-radius:8px}
+.doc hr{border:0;border-top:1px solid var(--line);margin:1.6em 0}
+.doc kbd{font:12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.1em .4em;background:var(--bg)}
+.doc details{border:1px solid var(--line);border-radius:8px;padding:.5em .9em;margin:0 0 1em}
+.doc summary{cursor:pointer;font-weight:500}
+.doc .fm{font:13px/1.5 var(--mono);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0 1em;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 14px;color:var(--mute)}
+.doc .fm b{font-weight:600;color:var(--ink)}
+.doc .mm{text-align:center;margin:0 0 1em;line-height:1.5;background:#fff;border-radius:8px;padding:8px}
+.doc .mm svg{max-width:100%;height:auto}
+.doc .err{font:13px var(--mono);color:#c62828}
+.hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:light-dark(#7a3fd8,#c7a6ff)}
+.hljs-string,.hljs-attr{color:light-dark(#0a7d4a,#7fdcae)}
+.hljs-comment{color:var(--mute);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#b05a00,#ffb366)}
+.hljs-title,.hljs-name{color:light-dark(#1d5fc0,#8ab8ff)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px 16px 10px}.toc{display:flex;overflow-x:auto;gap:6px;padding-bottom:8px}.toc a{white-space:nowrap;border:1px solid var(--line)}.toc li{flex:none}.sub{margin-bottom:12px}}
+@media(max-width:720px){.ex,.bench,.task .top{grid-template-columns:minmax(0,1fr)}.ex .src{border-right:0;border-bottom:1px solid var(--line)}.bench textarea{border-right:0;border-bottom:1px solid var(--line);min-height:240px}.bench{min-height:0}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside class="rail">
+  <p class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="currentColor"/><path d="M6 17V9l3.5 4L13 9v8M17 9v8m-3-3 3 3 3-3" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Learn Markdown</p>
+  <p class="sub">13 short lessons. Read the examples, then try it yourself: the checks tick as you type.</p>
+  <div class="meter" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="13"><i id="fill"></i></div>
+  <p class="count" id="count">0 of 13 lessons done</p>
+  <ol class="toc" id="toc"></ol>
+</aside>
+<main class="main" id="main">
+
+<article class="lesson" id="basics" data-title="Paragraphs">
+<h1 class="t">Paragraphs and line breaks</h1>
+<div class="intro">
+<p>Markdown is plain text with a few marks that say how it should look. A reader such as Markdown Reader, or GitHub, turns those marks into a formatted page. The text stays readable even where nothing formats it.</p>
+<p>The first rule: <mark>a blank line starts a new paragraph</mark>. Lines that touch each other join into one paragraph, so you can break long lines in the source wherever you like. To force a line break without starting a new paragraph, end the line with a backslash <code>\</code> (or two spaces, which you can't see).</p>
+</div>
+<script type="text/plain" class="ex" data-note="The second and third lines join, because there is no blank line between them.">
+This is the first paragraph.
+
+These two lines
+join into one paragraph.
+</script>
+<script type="text/plain" class="ex" data-note="A backslash at the end of a line keeps the lines apart without the gap of a new paragraph. Handy for addresses and poems.">
+Markdown Reader\
+14 High Street\
+Leeds
+</script>
+<div class="task">
+<p class="brief"><strong>Tidy up this note</strong>It was typed without blank lines, so it shows as one long paragraph. Give the greeting and the main message paragraphs of their own, and keep the sign-off on two lines.</p>
+<script type="text/plain" class="start">
+Dear Alex,
+The meeting has moved to Thursday.
+It starts at 10:00 in room 4.
+See you there,
+Jo
+</script>
+<script type="text/plain" class="answer">
+Dear Alex,
+
+The meeting has moved to Thursday.
+It starts at 10:00 in room 4.
+
+See you there,\
+Jo
+</script>
+<p class="hint">Press Return twice after <code>Dear Alex,</code> and before <code>See you there,</code>. Then type a <code>\</code> at the end of <code>See you there,</code>.</p>
+</div>
+</article>
+
+<article class="lesson" id="headings" data-title="Headings" hidden>
+<h1 class="t">Headings</h1>
+<div class="intro">
+<p>Start a line with <code>#</code> and a space to make it a heading. One <code>#</code> is the biggest, for the document's title; <code>##</code> is a section; <code>###</code> a part of a section, down to <code>######</code>.</p>
+<p>Use <mark>one <code>#</code> title per document</mark>, then <code>##</code> for the sections. Readers build an outline from the headings, so keep the levels in order rather than picking them for their size. The space after the <code>#</code> matters: <code>#Title</code> stays plain text.</p>
+</div>
+<script type="text/plain" class="ex" data-note="Each heading also gets an anchor you can link to. You'll use that in the Links lesson.">
+# Trip to Lisbon
+## Travel
+### Flights
+## Where to stay
+</script>
+<div class="task">
+<p class="brief"><strong>Give this recipe a structure</strong>Make the first line the title, and turn <em>Ingredients</em> and <em>Method</em> into section headings.</p>
+<script type="text/plain" class="start">
+Pancakes
+Ingredients
+100 g flour, 2 eggs, 300 ml milk, a pinch of salt.
+Method
+Whisk everything into a smooth batter. Fry a thin layer in a hot pan for a minute on each side.
+</script>
+<script type="text/plain" class="answer">
+# Pancakes
+
+## Ingredients
+
+100 g flour, 2 eggs, 300 ml milk, a pinch of salt.
+
+## Method
+
+Whisk everything into a smooth batter. Fry a thin layer in a hot pan for a minute on each side.
+</script>
+<p class="hint">Type <code># </code> before <em>Pancakes</em> and <code>## </code> before the two section names. A blank line around each heading keeps things tidy.</p>
+</div>
+</article>
+
+<article class="lesson" id="emphasis" data-title="Bold and italic" hidden>
+<h1 class="t">Bold, italic and code</h1>
+<div class="intro">
+<p>Wrap words in marks to style them. One star is <em>italic</em>, two stars are <strong>bold</strong>, two tildes strike a word through, and backticks mark <code>code</code>: commands, file names and anything to type exactly.</p>
+<p>Underscores work too (<code>_italic_</code>, <code>__bold__</code>), but stars are safer: an underscore inside a word, as in <code>file_name</code>, is left alone.</p>
+</div>
+<script type="text/plain" class="ex">
+*italic* and **bold** and ***both***
+~~no longer true~~
+Run `npm install` in the project folder.
+</script>
+<script type="text/plain" class="ex" data-note="A backslash in front of a mark shows the mark itself.">
+Prices from \*£10 (\*members only)
+</script>
+<div class="task">
+<p class="brief"><strong>Add some emphasis</strong>Make <em>never</em> bold, the book title italic, strike through <em>Tuesday</em>, and mark <em>git pull</em> as code.</p>
+<script type="text/plain" class="start">
+You should never skip the reading for The Pragmatic Programmer.
+The study group meets on Tuesday Wednesday.
+Before you start, run git pull to get the latest notes.
+</script>
+<script type="text/plain" class="answer">
+You should **never** skip the reading for *The Pragmatic Programmer*.
+The study group meets on ~~Tuesday~~ Wednesday.
+Before you start, run `git pull` to get the latest notes.
+</script>
+<p class="hint">Bold is <code>**never**</code>, italic <code>*The Pragmatic Programmer*</code>, strikethrough <code>~~Tuesday~~</code>, code <code>`git pull`</code>.</p>
+</div>
+</article>
+
+<article class="lesson" id="lists" data-title="Lists" hidden>
+<h1 class="t">Bulleted and numbered lists</h1>
+<div class="intro">
+<p>Start lines with <code>-</code> (or <code>*</code> or <code>+</code>) and a space for bullets, or a number and a full stop for a numbered list. Markdown does the counting, so <code>1.</code> <code>1.</code> <code>1.</code> still shows 1, 2, 3.</p>
+<p>To nest a list, <mark>indent it under its parent item</mark>: two spaces under a bullet, three under a number (enough to line up with the item's text). Leave a blank line before a list that follows a paragraph.</p>
+</div>
+<script type="text/plain" class="ex">
+- Fruit
+  - Apples
+  - Pears
+- Bread
+
+1. Preheat the oven
+2. Mix the dough
+3. Bake for 20 minutes
+</script>
+<div class="task">
+<p class="brief"><strong>Make a packing list</strong>Turn the items into bullets with the two chargers nested under <em>Electronics</em>, and number the steps for leaving.</p>
+<script type="text/plain" class="start">
+Packing
+Passport
+Electronics
+Phone charger
+Laptop charger
+Rain jacket
+
+Before leaving
+Lock the back door
+Turn off the heating
+Take the bins out
+</script>
+<script type="text/plain" class="answer">
+Packing
+
+- Passport
+- Electronics
+  - Phone charger
+  - Laptop charger
+- Rain jacket
+
+Before leaving
+
+1. Lock the back door
+2. Turn off the heating
+3. Take the bins out
+</script>
+<p class="hint">Put <code>- </code> before each item, and two spaces before the <code>- </code> of each charger. Leave a blank line after <em>Packing</em> and <em>Before leaving</em>.</p>
+</div>
+</article>
+
+<article class="lesson" id="tasks" data-title="Checklists" hidden>
+<h1 class="t">Checklists</h1>
+<div class="intro">
+<p>A bullet followed by <code>[ ]</code> becomes a checkbox; <code>[x]</code> is ticked. GitHub and Markdown Reader show them as boxes, which makes markdown a handy format for to-do lists and release plans.</p>
+<p>Note the spaces: <mark><code>- [ ] </code>, a space inside the brackets and one after</mark>.</p>
+</div>
+<script type="text/plain" class="ex">
+- [x] Book the venue
+- [x] Send the invitations
+- [ ] Order the cake
+</script>
+<div class="task">
+<p class="brief"><strong>Turn this into a to-do list</strong>Make every line a checkbox and tick the two jobs that are done.</p>
+<script type="text/plain" class="start">
+Write the report (done)
+Check the figures (done)
+Send it to the team
+Book a review meeting
+</script>
+<script type="text/plain" class="answer">
+- [x] Write the report
+- [x] Check the figures
+- [ ] Send it to the team
+- [ ] Book a review meeting
+</script>
+<p class="hint">Start each line with <code>- [ ] </code>, and use <code>- [x] </code> for the finished ones.</p>
+</div>
+</article>
+
+<article class="lesson" id="links" data-title="Links" hidden>
+<h1 class="t">Links</h1>
+<div class="intro">
+<p>Put the words in square brackets and the address straight after in round brackets: <code>[CommonMark](https://commonmark.org)</code>. A bare address in angle brackets, <code>&lt;https://commonmark.org&gt;</code>, becomes a link showing the address itself.</p>
+<p>Links can also point to another file beside this one, <code>[setup](setup.md)</code>, or to a heading in the same file. A heading's anchor is its text in lower case, <mark>spaces turned into hyphens and punctuation dropped</mark>: <code>## Getting started</code> becomes <code>#getting-started</code>.</p>
+<p>For long addresses, a <em>reference link</em> keeps the text readable: write <code>[the spec][spec]</code> in the sentence, and <code>[spec]: https://spec.commonmark.org</code> on a line of its own anywhere in the file.</p>
+</div>
+<script type="text/plain" class="ex">
+Read the [CommonMark guide](https://commonmark.org/help/).
+Or go straight to <https://commonmark.org>.
+Jump to [the FAQ](#faq) below.
+Details are in [the spec][spec].
+
+[spec]: https://spec.commonmark.org
+
+## FAQ
+</script>
+<div class="task">
+<p class="brief"><strong>Link it up</strong>Link the words <em>Markdown Guide</em> to https://www.markdownguide.org, turn <em>see Contact</em> into a link to the Contact heading, and use a reference link for <em>the spec</em>.</p>
+<script type="text/plain" class="start">
+# Help
+
+New to markdown? Start with the Markdown Guide.
+For every detail, read the spec.
+Questions? see Contact.
+
+## Contact
+
+Write to the team.
+</script>
+<script type="text/plain" class="answer">
+# Help
+
+New to markdown? Start with the [Markdown Guide](https://www.markdownguide.org).
+For every detail, read [the spec][spec].
+Questions? [see Contact](#contact).
+
+## Contact
+
+Write to the team.
+
+[spec]: https://spec.commonmark.org
+</script>
+<p class="hint">The section link is <code>[see Contact](#contact)</code>. For the reference link, write <code>[the spec][spec]</code> and add the line <code>[spec]: https://spec.commonmark.org</code> at the bottom.</p>
+</div>
+</article>
+
+<article class="lesson" id="images" data-title="Images" hidden>
+<h1 class="t">Images</h1>
+<div class="intro">
+<p>An image is a link with <code>!</code> in front: <code>![a lake at dawn](lake.svg)</code>. The words in square brackets are the <em>alt text</em>, read aloud by screen readers and shown if the picture can't load, so <mark>describe what the picture shows</mark>.</p>
+<p>The path is relative to the markdown file, so keep pictures in a folder beside it, as in <code>img/lake.svg</code>. In this course you can use three pictures: <code>lake.svg</code>, <code>chart.svg</code> and <code>logo.svg</code>.</p>
+<p>To make a picture clickable, put the whole image inside a link: <code>[![logo](logo.svg)](https://example.com)</code>.</p>
+</div>
+<script type="text/plain" class="ex">
+![Sales rising over four quarters](chart.svg)
+</script>
+<div class="task">
+<p class="brief"><strong>Illustrate the trip report</strong>Add the lake picture under the heading with alt text that describes it, and add the logo as a link to https://example.com.</p>
+<script type="text/plain" class="start">
+# Weekend at the lake
+
+We walked round the lake before breakfast.
+</script>
+<script type="text/plain" class="answer">
+# Weekend at the lake
+
+![A calm lake below the hills at sunrise](lake.svg)
+
+We walked round the lake before breakfast.
+
+[![Lake Club logo](logo.svg)](https://example.com)
+</script>
+<p class="hint">Type <code>![A calm lake at sunrise](lake.svg)</code>. For the clickable logo: <code>[![Lake Club logo](logo.svg)](https://example.com)</code>.</p>
+</div>
+</article>
+
+<article class="lesson" id="quotes" data-title="Quotes and callouts" hidden>
+<h1 class="t">Quotes and callouts</h1>
+<div class="intro">
+<p>Start a line with <code>&gt;</code> to quote it. Every line of the quote gets its own <code>&gt;</code>, and a line with just <code>&gt;</code> separates paragraphs inside the quote.</p>
+<p>A <em>callout</em> is a quote whose first line is a label in brackets. There are five: <code>[!NOTE]</code>, <code>[!TIP]</code>, <code>[!IMPORTANT]</code>, <code>[!WARNING]</code> and <code>[!CAUTION]</code>. GitHub and Markdown Reader draw them as coloured boxes; <mark>other readers show them as ordinary quotes</mark>, so the text still makes sense.</p>
+</div>
+<script type="text/plain" class="ex">
+> Simplicity is prerequisite for reliability.
+>
+> Edsger Dijkstra
+</script>
+<script type="text/plain" class="ex">
+> [!TIP]
+> Press Ctrl+S often.
+
+> [!WARNING]
+> Deleting a project can't be undone.
+</script>
+<div class="task">
+<p class="brief"><strong>Highlight what matters</strong>Make the customer's words a quote, turn the backup advice into a NOTE callout, and the warning into a WARNING callout.</p>
+<script type="text/plain" class="start">
+# Release 2.0
+
+A customer wrote: The new editor saves me an hour a day.
+
+Back up your settings before you upgrade.
+
+Version 1 files can't be opened after the upgrade.
+</script>
+<script type="text/plain" class="answer">
+# Release 2.0
+
+> The new editor saves me an hour a day.
+
+> [!NOTE]
+> Back up your settings before you upgrade.
+
+> [!WARNING]
+> Version 1 files can't be opened after the upgrade.
+</script>
+<p class="hint">A callout is two lines: <code>&gt; [!NOTE]</code>, then <code>&gt; </code> and the text. Leave a blank line between callouts.</p>
+</div>
+</article>
+
+<article class="lesson" id="code" data-title="Code" hidden>
+<h1 class="t">Code</h1>
+<div class="intro">
+<p>Inline code goes between single backticks. For several lines, put three backticks on a line above and below: a <em>fenced code block</em>. Everything inside is shown exactly as typed, with a fixed-width font and no formatting.</p>
+<p>Name the language after the opening backticks, such as <code>```python</code>, and <mark>the code is coloured</mark>. Common names: <code>js</code>, <code>python</code>, <code>sh</code>, <code>json</code>, <code>html</code>, <code>css</code>, <code>sql</code>, <code>yaml</code>. Leave the name off for output and listings.</p>
+</div>
+<script type="text/plain" class="ex">
+```python
+def greet(name):
+    return f"Hello, {name}"
+```
+
+```
+$ python greet.py
+Hello, Sam
+```
+</script>
+<div class="task">
+<p class="brief"><strong>Document a script</strong>Mark <em>config.json</em> as inline code, put the JSON in a code block marked <code>json</code>, and the command's output in a plain block.</p>
+<script type="text/plain" class="start">
+# Settings
+
+Settings live in config.json:
+
+{
+  "theme": "light",
+  "autosave": true
+}
+
+Running the check prints:
+
+Settings OK (2 values)
+</script>
+<script type="text/plain" class="answer">
+# Settings
+
+Settings live in `config.json`:
+
+```json
+{
+  "theme": "light",
+  "autosave": true
+}
+```
+
+Running the check prints:
+
+```
+Settings OK (2 values)
+```
+</script>
+<p class="hint">Put <code>```json</code> on the line above the <code>{</code> and <code>```</code> below the <code>}</code>. The output block uses <code>```</code> with no name.</p>
+</div>
+</article>
+
+<article class="lesson" id="tables" data-title="Tables" hidden>
+<h1 class="t">Tables</h1>
+<div class="intro">
+<p>Separate columns with <code>|</code>. The first row is the heading, and <mark>the second row is required</mark>: dashes under each column, which tell markdown this is a table.</p>
+<p>Colons in that row set the alignment: <code>:---</code> left, <code>:---:</code> centre, <code>---:</code> right (best for numbers). The columns don't have to line up in the source, though it is easier to read when they do. Write <code>\|</code> for a bar inside a cell.</p>
+</div>
+<script type="text/plain" class="ex">
+| Plan    | Users | Price |
+|:--------|:-----:|------:|
+| Starter |   1   |    £4 |
+| Team    |  10   |   £30 |
+</script>
+<div class="task">
+<p class="brief"><strong>Make a results table</strong>Turn the scores into a table with columns for team, played and points, with the number columns aligned right.</p>
+<script type="text/plain" class="start">
+League table
+
+Rovers, played 10, 24 points
+United, played 10, 19 points
+Athletic, played 9, 15 points
+</script>
+<script type="text/plain" class="answer">
+League table
+
+| Team     | Played | Points |
+|:---------|-------:|-------:|
+| Rovers   |     10 |     24 |
+| United   |     10 |     19 |
+| Athletic |      9 |     15 |
+</script>
+<p class="hint">Start with <code>| Team | Played | Points |</code>, then <code>|---|---:|---:|</code>, then one row per team.</p>
+</div>
+</article>
+
+<article class="lesson" id="diagrams" data-title="Diagrams" hidden>
+<h1 class="t">Diagrams</h1>
+<div class="intro">
+<p>A code block named <code>mermaid</code> is drawn as a diagram by GitHub, Markdown Reader and many other tools. For a flowchart, write <code>flowchart TD</code> (top down) or <code>flowchart LR</code> (left to right), then one line per connection.</p>
+<p>Box shapes: <code>A[text]</code> is a box, <code>B{text}</code> a decision, <code>C(text)</code> rounded. <code>--&gt;</code> draws an arrow, and <code>--&gt;|Yes|</code> labels it. Put text in double quotes when it has punctuation, and <mark>use <code>&lt;br&gt;</code> for a second line</mark>.</p>
+<p>For something that also reads well as plain text, draw boxes with characters in a plain code block. Every line must be the same width, or the edges won't meet.</p>
+</div>
+<script type="text/plain" class="ex">
+```mermaid
+flowchart LR
+  A["Write the<br>draft"] --> B{Happy?}
+  B -->|Yes| C(Publish)
+  B -->|No| A
+```
+</script>
+<script type="text/plain" class="ex">
+```
+┌────────┐     ┌────────┐
+│ Source │ ──▶ │ Reader │
+└────────┘     └────────┘
+```
+</script>
+<div class="task">
+<p class="brief"><strong>Draw the support process</strong>Finish the flowchart: after <em>Ticket opened</em>, a decision <em>Known issue?</em> leads to <em>Send the fix</em> (Yes) or <em>Investigate</em> (No). Give one box a second line.</p>
+<script type="text/plain" class="start">
+```mermaid
+flowchart TD
+  A[Ticket opened]
+```
+</script>
+<script type="text/plain" class="answer">
+```mermaid
+flowchart TD
+  A[Ticket opened] --> B{Known issue?}
+  B -->|Yes| C["Send the fix<br>from the wiki"]
+  B -->|No| D[Investigate]
+```
+</script>
+<p class="hint">Add <code>A --&gt; B{Known issue?}</code>, then <code>B --&gt;|Yes| C["Send the fix&lt;br&gt;from the wiki"]</code> and <code>B --&gt;|No| D[Investigate]</code>.</p>
+</div>
+</article>
+
+<article class="lesson" id="extras" data-title="Extras" hidden>
+<h1 class="t">Front matter, dividers and HTML</h1>
+<div class="intro">
+<p><strong>Front matter</strong> is a block of details at the very top of a file, between two <code>---</code> lines: title, date, author. Blogs and documentation sites read it; Markdown Reader shows it in a small box.</p>
+<p><strong>A divider</strong> is <code>---</code> on its own line with a blank line above it. Directly under text, <code>---</code> turns that text into a heading instead, a common surprise.</p>
+<p><strong>A little HTML</strong> covers what markdown has no mark for: <code>&lt;kbd&gt;</code> for keys, <code>&lt;mark&gt;</code> to highlight, <code>&lt;sub&gt;</code> and <code>&lt;sup&gt;</code>, and <code>&lt;details&gt;</code> for a section that opens on a click. Leave a blank line inside <code>&lt;details&gt;</code> so the markdown in it still works. Scripts and forms are removed for safety.</p>
+</div>
+<script type="text/plain" class="ex">
+---
+title: Shortcuts
+updated: 2026-12-04
+---
+Press <kbd>Ctrl</kbd> <kbd>S</kbd> to save. H<sub>2</sub>O, E = mc<sup>2</sup>.
+
+---
+
+<details>
+<summary>Show the rest</summary>
+
+More shortcuts, in **markdown**.
+
+</details>
+</script>
+<div class="task">
+<p class="brief"><strong>Finish the help page</strong>Add front matter with a <em>title</em>, show <em>Ctrl+P</em> as keys, put the advanced tips in a details section, and add a divider before it.</p>
+<script type="text/plain" class="start">
+# Printing
+
+Press Ctrl+P to print.
+
+Advanced tips
+Choose Save as PDF to make a PDF instead.
+</script>
+<script type="text/plain" class="answer">
+---
+title: Printing help
+---
+# Printing
+
+Press <kbd>Ctrl</kbd> <kbd>P</kbd> to print.
+
+---
+
+<details>
+<summary>Advanced tips</summary>
+
+Choose **Save as PDF** to make a PDF instead.
+
+</details>
+</script>
+<p class="hint">Front matter goes on the very first lines: <code>---</code>, <code>title: Printing help</code>, <code>---</code>. Keys are <code>&lt;kbd&gt;Ctrl&lt;/kbd&gt;</code>.</p>
+</div>
+</article>
+
+<article class="lesson" id="project" data-title="Final project" hidden>
+<h1 class="t">Final project: write a README</h1>
+<div class="intro">
+<p>A README is the first thing people read about a project, and it is nearly always markdown. Put everything together: a title, sections, a list, a code block, a table, a link and a callout. The checks below tick as you go.</p>
+<p>Start from the outline, or clear it and write about something of your own. <mark>When every check is ticked, the course is done.</mark></p>
+</div>
+<script type="text/plain" class="ex" data-note="A typical README: what it is, how to install it, how to use it, and where to get help.">
+# Weather CLI
+
+Shows the forecast in your terminal.
+
+## Install
+
+```sh
+npm install -g weather-cli
+```
+</script>
+<div class="task">
+<p class="brief"><strong>Write the README</strong>Fill in the outline for a small project of your choice.</p>
+<script type="text/plain" class="start">
+Plant Waterer
+
+A small app that reminds you when to water each plant.
+
+Features
+
+Install
+
+Usage
+
+Help
+</script>
+<script type="text/plain" class="answer">
+# Plant Waterer
+
+A small app that reminds you when to water each plant.
+
+## Features
+
+- Reminders for each plant
+- A weekly watering plan
+- Works offline
+
+## Install
+
+```sh
+npm install -g plant-waterer
+```
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `plants add` | Add a plant |
+| `plants today` | Show what needs water |
+
+> [!TIP]
+> Run `plants today` every morning.
+
+## Help
+
+Read the [documentation](https://example.com/docs) or open an issue.
+</script>
+<p class="hint">Work through the checks one at a time; each earlier lesson covers one of them.</p>
+</div>
+</article>
+
+<article class="lesson" id="sheet" data-title="Cheat sheet" hidden>
+<h1 class="t">Cheat sheet</h1>
+<div class="intro"><p>Everything from the course on one page. Copy it into a file to keep beside you.</p></div>
+<div class="tw"><table class="sheet" id="sheetT"><thead><tr><th>To get</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+<div class="bar" style="border:0;padding-left:0"><button class="btn go" id="sheetCopy" type="button">Copy as markdown</button></div>
+</article>
+
+<div class="nav"><button class="btn" id="prev" type="button">← Previous</button><button class="btn go" id="next" type="button">Next →</button></div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = { get(k, d) { try { const v = localStorage.getItem('learnmd.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('learnmd.' + k, JSON.stringify(v)); } catch {} } };
+const raw = el => el.textContent.replace(/^\n/, '').replace(/\s+$/, '') + '\n';
+
+// The three pictures the Images lesson can use, drawn here so they need no files.
+const svg = s => 'data:image/svg+xml,' + encodeURIComponent(s);
+const PICS = {
+  'lake.svg': svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#f7c9a0"/><stop offset="1" stop-color="#fbe7c6"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#7aa6c4"/><stop offset="1" stop-color="#3f6f93"/></linearGradient></defs><rect width="640" height="300" fill="url(#s)"/><circle cx="430" cy="150" r="38" fill="#ffd98a"/><path d="M0 170 120 90 220 160 330 80 470 165 560 110 640 160V200H0z" fill="#8a9fb0"/><path d="M0 185 90 140 200 180 300 130 420 185 540 150 640 180V200H0z" fill="#5f7a8c"/><rect y="195" width="640" height="105" fill="url(#w)"/><g stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"><path d="M380 225h100M330 250h60M470 262h80M120 240h70"/></g></svg>'),
+  'chart.svg': svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" font-family="Arial,sans-serif"><rect width="640" height="260" fill="#fff"/><g fill="#111">' + [60, 95, 140, 185].map((h, i) => `<rect x="${90 + i * 130}" y="${215 - h}" width="80" height="${h}" rx="4" fill="${i === 3 ? '#e8b400' : '#d5d5d5'}"/><text x="${130 + i * 130}" y="238" font-size="15" text-anchor="middle">Q${i + 1}</text><text x="${130 + i * 130}" y="${205 - h}" font-size="15" text-anchor="middle">£${h}k</text>`).join('') + '</g><path d="M60 215H600" stroke="#111"/></svg>'),
+  'logo.svg': svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" font-family="Arial,sans-serif"><rect width="220" height="64" rx="12" fill="#3f6f93"/><path d="M20 44 34 22l9 13 6-8 11 17z" fill="#fff"/><text x="74" y="40" font-size="20" font-weight="700" fill="#fff">Lake Club</text></svg>'),
+};
+
+// ---- rendering, as Markdown Reader does it ----
+const ALERTS = { NOTE: ['Note', '#1d6fd8'], TIP: ['Tip', '#0a8a52'], IMPORTANT: ['Important', '#7a3fd8'], WARNING: ['Warning', '#c27a00'], CAUTION: ['Caution', '#d32f2f'] };
+const slug = t => t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+marked.use({ gfm: true, walkTokens(t) { if (t.type === 'image' && PICS[t.href]) t.href = PICS[t.href]; } });
+DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A' && /^https?:/i.test(n.getAttribute('href') || '')) { n.target = '_blank'; n.rel = 'noopener'; } });
+let mermaidP = null, mmN = 0;
+const loadMermaid = () => mermaidP || (mermaidP = new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js';
+  s.onload = () => { window.mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter, sans-serif' }); ok(window.mermaid); };
+  s.onerror = no; document.head.appendChild(s);
+}));
+
+function render(md, el, done) {
+  let fm = '';
+  const m = md.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (m) { md = md.slice(m[0].length); fm = m[1].split('\n').filter(l => l.includes(':')).map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }); }
+  el.innerHTML = DOMPurify.sanitize(marked.parse(md), { ADD_ATTR: ['target'] });
+  if (fm.length) { const b = document.createElement('div'); b.className = 'fm'; fm.forEach(([k, v]) => { const x = document.createElement('b'), y = document.createElement('span'); x.textContent = k; y.textContent = v; b.append(x, y); }); el.prepend(b); }
+  const seen = new Map();
+  $$('h1,h2,h3,h4,h5,h6', el).forEach(h => { let s = slug(h.textContent), n = seen.get(s) || 0; seen.set(s, n + 1); h.dataset.id = n ? s + '-' + n : s; });
+  $$('table', el).forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.before(w); w.append(t); });
+  $$('blockquote', el).forEach(b => {
+    const p = b.querySelector('p'), a = p && p.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br>)?/i);
+    if (!a) return; const [label, c] = ALERTS[a[1].toUpperCase()];
+    p.innerHTML = p.innerHTML.slice(a[0].length); if (!p.textContent.trim()) p.remove();
+    b.className = 'al'; b.dataset.kind = a[1].toUpperCase(); b.style.setProperty('--c', c);
+    const t = document.createElement('p'); t.className = 'at'; t.textContent = label; b.prepend(t);
+  });
+  const mms = [];
+  $$('pre code', el).forEach(c => {
+    const lang = (c.className.match(/language-([\w+-]+)/) || [])[1];
+    if (lang === 'mermaid') { const d = document.createElement('div'); d.className = 'mm'; d.dataset.src = c.textContent; c.parentNode.replaceWith(d); mms.push(d); return; }
+    if (!lang || /^(text|txt|plain)$/.test(lang)) { c.parentNode.classList.add('plain'); return; }
+    if (hljs.getLanguage(lang)) hljs.highlightElement(c);
+  });
+  if (!mms.length) { done && done(); return; }
+  loadMermaid().then(mm => Promise.all(mms.map(async d => {
+    try { const { svg } = await mm.render('mm' + (++mmN), d.dataset.src); d.innerHTML = svg; d.dataset.ok = '1'; }
+    catch (e) { d.className = 'err'; d.textContent = 'Diagram error: ' + String(e.message || e).split('\n')[0]; $$('[id^="dmm"]').forEach(x => x.remove()); }
+  }))).catch(() => mms.forEach(d => { d.className = 'err'; d.textContent = 'Diagrams need an internet connection.'; })).finally(() => done && done());
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('.doc a[href^="#"]'); if (!a) return;
+  e.preventDefault(); const doc = a.closest('.doc'), id = decodeURIComponent(a.getAttribute('href').slice(1));
+  $$('[data-id]', doc).find(h => h.dataset.id === id)?.scrollIntoView({ block: 'nearest' });
+});
+
+// ---- the checks for each exercise: [what to do, test(source, formatted page)] ----
+const txt = (d, s) => $$(s, d).map(x => x.textContent.trim());
+const CHECKS = {
+  basics: [
+    ['The greeting is a paragraph of its own', (s, d) => txt(d, 'p')[0]?.replace(/\s+/g, ' ') === 'Dear Alex,'],
+    ['There are at least three paragraphs', (s, d) => $$('p', d).length >= 3],
+    ['The sign-off is on two lines, in one paragraph', (s, d) => $$('p', d).some(p => p.querySelector('br') && /See you there/.test(p.textContent))],
+  ],
+  headings: [
+    ['Pancakes is the title (one #)', (s, d) => txt(d, 'h1').join() === 'Pancakes'],
+    ['Ingredients and Method are sections (##)', (s, d) => ['Ingredients', 'Method'].every(t => txt(d, 'h2').includes(t))],
+    ['Every # has a space after it', s => !/^#+[^#\s]/m.test(s)],
+  ],
+  emphasis: [
+    ['never is bold', (s, d) => txt(d, 'strong').includes('never')],
+    ['The book title is italic', (s, d) => txt(d, 'em').includes('The Pragmatic Programmer')],
+    ['Tuesday is struck through', (s, d) => txt(d, 'del,s').includes('Tuesday')],
+    ['git pull is code', (s, d) => txt(d, 'code').includes('git pull')],
+  ],
+  lists: [
+    ['The packing items are a bulleted list', (s, d) => $$('ul', d).some(u => u.children.length >= 3)],
+    ['The two chargers are nested under Electronics', (s, d) => $$('li', d).some(li => /^Electronics/.test(li.textContent.trim()) && li.querySelectorAll('ul li').length === 2)],
+    ['The steps for leaving are numbered', (s, d) => $$('ol', d).some(o => o.children.length === 3)],
+  ],
+  tasks: [
+    ['All four lines are checkboxes', (s, d) => $$('input[type=checkbox]', d).length === 4],
+    ['The two finished jobs are ticked', (s, d) => $$('input[type=checkbox]', d).filter(c => c.checked).length === 2],
+    ['The (done) notes are gone', s => !/\(done\)/i.test(s)],
+  ],
+  links: [
+    ['Markdown Guide links to markdownguide.org', (s, d) => $$('a', d).some(a => a.textContent.trim() === 'Markdown Guide' && /markdownguide\.org/.test(a.href))],
+    ['see Contact jumps to the Contact heading', (s, d) => $$('a[href="#contact"]', d).length > 0 && $$('[data-id="contact"]', d).length > 0],
+    ['the spec is a reference link', (s, d) => /^\s*\[[^\]]+\]:\s*\S+/m.test(s) && $$('a', d).some(a => a.textContent.trim() === 'the spec')],
+  ],
+  images: [
+    ['The lake picture appears', (s, d) => $$('img', d).some(i => i.src === PICS['lake.svg'])],
+    ['The lake picture has alt text that describes it', (s, d) => $$('img', d).some(i => i.src === PICS['lake.svg'] && i.alt.trim().split(/\s+/).length >= 3)],
+    ['The logo is a link to example.com', (s, d) => $$('a img', d).some(i => i.src === PICS['logo.svg'] && /example\.com/.test(i.closest('a').href))],
+  ],
+  quotes: [
+    ["The customer's words are a quote", (s, d) => $$('blockquote:not(.al)', d).some(b => /saves me an hour/.test(b.textContent))],
+    ['The backup advice is a NOTE callout', (s, d) => $$('blockquote[data-kind=NOTE]', d).some(b => /Back up/.test(b.textContent))],
+    ['The warning is a WARNING callout', (s, d) => $$('blockquote[data-kind=WARNING]', d).some(b => /can't be opened/.test(b.textContent))],
+  ],
+  code: [
+    ['config.json is inline code', (s, d) => $$('p code', d).some(c => c.textContent === 'config.json')],
+    ['The JSON is in a block marked json', (s, d) => $$('pre code.language-json', d).some(c => /"autosave"/.test(c.textContent))],
+    ['The output is in a plain block', (s, d) => $$('pre.plain', d).some(p => /Settings OK/.test(p.textContent))],
+  ],
+  tables: [
+    ['There is a table with three columns', (s, d) => $$('table', d).some(t => t.rows[0]?.cells.length === 3)],
+    ['All three teams have a row', (s, d) => ['Rovers', 'United', 'Athletic'].every(n => $$('td', d).some(c => c.textContent.trim() === n))],
+    ['The number columns are aligned right', (s, d) => { const r = $$('tbody tr', d)[0]; return !!r && [...r.cells].filter(c => /^\d+$/.test(c.textContent.trim())).length >= 2 && [...r.cells].filter(c => /^\d+$/.test(c.textContent.trim())).every(c => c.align === 'right' || c.style.textAlign === 'right'); }],
+  ],
+  diagrams: [
+    ['The diagram draws without errors', (s, d) => $$('.mm[data-ok]', d).length > 0],
+    ['There is a Known issue? decision', s => /\{\s*"?Known issue\?"?\s*\}/.test(s)],
+    ['Both answers are labelled Yes and No', s => /-->\s*\|\s*Yes\s*\|/.test(s) && /-->\s*\|\s*No\s*\|/.test(s)],
+    ['A box has a second line', s => /<br\s*\/?>/i.test(s)],
+  ],
+  extras: [
+    ['Front matter with a title', (s, d) => $$('.fm b', d).some(b => b.textContent === 'title')],
+    ['Ctrl and P are shown as keys', (s, d) => txt(d, 'kbd').includes('Ctrl') && txt(d, 'kbd').includes('P')],
+    ['A divider before the tips', (s, d) => $$('hr', d).length > 0],
+    ['The advanced tips open on a click', (s, d) => $$('details', d).some(x => /Advanced/i.test(x.querySelector('summary')?.textContent || ''))],
+  ],
+  project: [
+    ['A title (#) and at least three sections (##)', (s, d) => $$('h1', d).length === 1 && $$('h2', d).length >= 3],
+    ['A list', (s, d) => $$('ul li, ol li', d).length >= 2],
+    ['A code block with a language', (s, d) => $$('pre code[class*="language-"]', d).length > 0],
+    ['A table', (s, d) => $$('table', d).length > 0],
+    ['A link', (s, d) => $$('a[href]', d).length > 0],
+    ['A callout', (s, d) => $$('blockquote.al', d).length > 0],
+  ],
+};
+
+// ---- lessons ----
+const lessons = $$('.lesson'), ids = lessons.map(l => l.id), graded = ids.filter(id => CHECKS[id]);
+let done = new Set(store.get('done', []).filter(id => CHECKS[id]));
+const work = store.get('work', {});
+
+function progress() {
+  $('#fill').style.width = (done.size / graded.length * 100) + '%';
+  $('.meter').setAttribute('aria-valuenow', done.size);
+  $('#count').textContent = done.size === graded.length ? 'Course complete. Well done!' : `${done.size} of ${graded.length} lessons done`;
+  $$('#toc li').forEach(li => li.classList.toggle('done', done.has(li.dataset.id)));
+}
+
+$('#toc').innerHTML = lessons.map((l, i) => `<li data-id="${l.id}"><a href="#${l.id}"><b><span>${CHECKS[l.id] ? i + 1 : '★'}</span></b>${l.dataset.title}</a></li>`).join('');
+
+lessons.forEach(l => {
+  $$('script.ex', l).forEach(sc => {
+    const md = raw(sc), box = document.createElement('div');
+    box.className = 'ex';
+    box.innerHTML = `<div class="src"><p class="lab">You type</p><pre></pre><button class="copy" type="button">Copy</button></div><div><p class="lab">You get</p><div class="doc"></div></div>` + (sc.dataset.note ? `<div class="note"></div>` : '');
+    $('pre', box).textContent = md;
+    if (sc.dataset.note) $('.note', box).textContent = sc.dataset.note;
+    $('.copy', box).onclick = e => navigator.clipboard.writeText(md).then(() => { e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1200); }, () => {});
+    sc.replaceWith(box);
+    box.dataset.md = md;
+  });
+  const task = $('.task', l); if (!task) return;
+  const id = l.id, start = raw($('script.start', task)), answer = raw($('script.answer', task)), hint = $('.hint', task);
+  const brief = $('.brief', task);
+  task.innerHTML = `<div class="top"><div></div><ul class="checks" aria-live="polite"></ul></div>
+    <div class="bench"><textarea spellcheck="false" aria-label="Your markdown" id="ed-${id}"></textarea><div class="out"><div class="doc"></div></div></div>
+    <div class="bar"><button class="btn" data-a="reset" type="button">Start again</button><span class="status"></span></div>
+    <details class="more"><summary>Hint</summary></details>
+    <details class="more"><summary>Show an answer</summary><pre></pre><p><button class="btn" data-a="use" type="button">Put this in the editor</button></p></details>`;
+  $('.top>div', task).append(brief);
+  $('details summary', task).after(hint);
+  $$('details', task)[1].querySelector('pre').textContent = answer;
+  const ed = $('textarea', task), out = $('.out .doc', task), list = $('.checks', task), status = $('.status', task);
+  list.innerHTML = CHECKS[id].map(() => '<li></li>').join('');
+  $$('li', list).forEach((li, i) => li.textContent = CHECKS[id][i][0]);
+  ed.value = work[id] ?? start;
+  let t, run = 0;
+  const check = () => {
+    const mine = ++run;
+    render(ed.value, out, () => {
+      if (mine !== run) return;
+      const res = CHECKS[id].map(([, f]) => { try { return !!f(ed.value, out); } catch { return false; } });
+      $$('li', list).forEach((li, i) => li.classList.toggle('ok', res[i]));
+      const all = res.every(Boolean);
+      status.className = 'status' + (all ? ' ok' : '');
+      status.textContent = all ? (id === 'project' ? 'Course complete!' : 'Done! On to the next lesson.') : `${res.filter(Boolean).length} of ${res.length} done`;
+      if (all && !done.has(id)) { done.add(id); store.set('done', [...done]); progress(); }
+    });
+  };
+  ed.oninput = () => { work[id] = ed.value; store.set('work', work); clearTimeout(t); t = setTimeout(check, 200); };
+  ed.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); } };
+  task.onclick = e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    ed.focus(); ed.select(); document.execCommand('insertText', false, a === 'use' ? answer : start);  // keeps Undo working
+    if (a === 'use') $$('details', task)[1].open = false;
+  };
+  l.check = check;
+});
+
+// The cheat sheet: one row per mark, ready to copy.
+const SHEET = [
+  ['Title / section / part', '# Title\n## Section\n### Part'], ['New paragraph', 'a blank line'], ['Line break', 'end the line with \\'],
+  ['Bold, italic, strikethrough', '**bold**  *italic*  ~~struck~~'], ['Inline code', '`code`'], ['Bulleted list', '- item\n  - nested item'],
+  ['Numbered list', '1. first\n2. second'], ['Checklist', '- [ ] to do\n- [x] done'], ['Link', '[words](https://example.com)'],
+  ['Link to a heading', '[see Setup](#setup)'], ['Reference link', '[the spec][spec]\n[spec]: https://spec.commonmark.org'], ['Image', '![what it shows](img/picture.png)'],
+  ['Quote', '> quoted text'], ['Callout', '> [!NOTE]\n> text (also TIP, IMPORTANT, WARNING, CAUTION)'], ['Code block', '```python\nprint("hi")\n```'],
+  ['Table', '| A | B |\n|:--|--:|\n| left | right |'], ['Diagram', '```mermaid\nflowchart LR\n  A["Two<br>lines"] --> B{Choice}\n```'], ['Divider', '---  (with a blank line above)'],
+  ['Front matter', '---\ntitle: My page\n---'], ['Keys, highlight, fold', '<kbd>Ctrl</kbd>  <mark>text</mark>\n<details><summary>More</summary> … </details>'], ['Show a mark itself', '\\*not italic\\*'],
+];
+$('#sheetT tbody').innerHTML = SHEET.map(() => '<tr><td></td><td><code></code></td></tr>').join('');
+$$('#sheetT tbody tr').forEach((tr, i) => { tr.cells[0].textContent = SHEET[i][0]; tr.cells[1].firstChild.textContent = SHEET[i][1]; });
+$('#sheetCopy').onclick = e => navigator.clipboard.writeText('# Markdown cheat sheet\n\n' + SHEET.map(([a, b]) => `## ${a}\n\n\`\`\`\n${b}\n\`\`\``).join('\n\n') + '\n')
+  .then(() => { e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy as markdown', 1400); }, () => { e.target.textContent = 'Copy was blocked'; });
+
+// ---- moving between lessons (#basics, #headings …) ----
+const shown = new Set();
+function show() {
+  const id = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get('last', ids[0]);
+  const i = ids.indexOf(id) < 0 ? 0 : ids.indexOf(id), l = lessons[i];
+  lessons.forEach(x => x.hidden = x !== l);
+  $$('#toc a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + l.id));
+  $$('#toc a[aria-current]')[0]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  store.set('last', l.id);
+  if (!shown.has(l.id)) { shown.add(l.id); $$('.ex', l).forEach(b => render(b.dataset.md, $('.doc', b))); l.check && l.check(); }
+  $('#prev').hidden = i === 0; $('#next').hidden = i === ids.length - 1;
+  $('#next').textContent = i === ids.length - 2 ? 'Cheat sheet →' : 'Next →';
+  $('#prev').onclick = () => { location.hash = ids[i - 1]; };
+  $('#next').onclick = () => { location.hash = ids[i + 1]; };
+  document.title = (i ? l.dataset.title + ' · ' : '') + 'Learn Markdown';
+}
+addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+progress(); show();
+}
+</script>
+</body>
+</html>
