@@ -7,7 +7,7 @@
 [Setup]
 AppId={{6C1F3B7E-2D4A-4E8B-9F3C-7A5D2E1B8C40}
 AppName={#AppName}
-AppVersion=1.0.0
+AppVersion=1.0.1
 AppPublisher=Michael Browne
 AppPublisherURL=https://github.com/michaelabrowne/markdown-reader
 DefaultDirName={localappdata}\Programs\{#AppName}
