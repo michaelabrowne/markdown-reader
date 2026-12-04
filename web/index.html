@@ -267,8 +267,9 @@ function render() {
     if (u) i.src = u; else { i.alt = (i.alt || src) + ' (image not loaded — open the folder)'; }
   });
   el.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
-  if (mms.length) loadMermaid().then(m => {
+  if (mms.length) loadMermaid().then(async m => {
     m.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter' });
+    await document.fonts.load('16px Inter').catch(() => {});  // boxes sized before Inter loads cut off its wider text
     mms.forEach(async div => { try { const { svg } = await m.render('mm' + (++mmN), div.textContent); div.innerHTML = svg; } catch (e) { div.textContent = 'Diagram error: ' + (e.message || e); } });
   }).catch(() => mms.forEach(div => div.textContent = 'Could not load the diagram library.'));
   buildToc(heads);

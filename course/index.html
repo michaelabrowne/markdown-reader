@@ -729,7 +729,8 @@ DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A' && /^h
 let mermaidP = null, mmN = 0;
 const loadMermaid = () => mermaidP || (mermaidP = new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js';
-  s.onload = () => { window.mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter, sans-serif' }); ok(window.mermaid); };
+  // Mermaid sizes each box from the font it measures, so wait for Inter: boxes sized for a stand-in font cut off the wider Inter text.
+  s.onload = () => { window.mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter, sans-serif' }); document.fonts.load('16px Inter').catch(() => {}).then(() => ok(window.mermaid)); };
   s.onerror = no; document.head.appendChild(s);
 }));
 
