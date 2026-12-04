@@ -1,0 +1,60 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to attach the installer to a release when a v* tag is pushed
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build
+        shell: pwsh
+        run: ./win/build.ps1
+
+      - name: Self-test (open a file and check what the page drew)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'dist\windows\Markdown Reader\MarkdownReader.exe').Path
+          $md = (Resolve-Path 'win\selftest\test.md').Path
+          $out = Join-Path $PWD 'selftest.json'
+          $p = Start-Process $exe -ArgumentList '--selftest', "`"$md`"", "`"$out`"" -PassThru
+          if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'The app did not finish the self-test in 2 minutes' }
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { throw "Self-test failed (exit code $($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarkdownReader-windows
+          path: |
+            dist/windows/MarkdownReader-setup.exe
+            dist/windows/MarkdownReader-windows.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/windows/MarkdownReader-setup.exe
+            dist/windows/MarkdownReader-windows.zip

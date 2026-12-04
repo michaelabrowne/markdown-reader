@@ -327,6 +327,15 @@ The buttons above the source work on whatever you have selected. With nothing se
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.
 
+### In the Windows app
+
+- Use **Ctrl** wherever this guide says ⌘: Ctrl+1 to Ctrl+3 switch views, Ctrl+B is bold, Ctrl+S saves.
+- **Edits save to the file as you go.** The title bar shows a `*` until they are saved. File > Revert to Saved goes back to the last saved copy.
+- **The file list** shows the other markdown files in the same folder and below it; Ctrl+Shift+L hides it.
+- **Links to other files** open them in a new window. Drop markdown files on the window to open them too.
+- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
+- File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.
+
 ### In the browser version
 
 - Open files with **Open files**, **Open folder**, or by dropping them on the page.

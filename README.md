@@ -1,6 +1,6 @@
 # Markdown Reader
 
-A Mac app for reading and editing markdown files, with a clean black-on-white page.
+A Mac and Windows app for reading and editing markdown files, with a clean black-on-white page.
 
 - Open `.md` files from Finder (Open With, or drag onto the Dock icon), with ⌘O, or from the file list of the current folder.
 - Three views: Read (⌘1), Split (⌘2) and Edit (⌘3). Edits save straight to the file, the way TextEdit does. File > Revert To Saved goes back.
@@ -14,7 +14,7 @@ Everything is bundled, so the app works offline.
 ## Requirements
 
 - macOS 13 (Ventura) or later, on Apple silicon or Intel.
-- To build: Xcode or the Xcode command-line tools (for `swiftc`, `codesign` and `iconutil`), Node.js with npm, and Python 3.
+- To build the Mac app: Xcode or the Xcode command-line tools (for `swiftc`, `codesign` and `iconutil`), Node.js with npm, and Python 3.
 
 Install the command-line tools if you don't have Xcode:
 
@@ -24,7 +24,7 @@ xcode-select --install
 
 Node.js comes from [nodejs.org](https://nodejs.org) or `brew install node`.
 
-## Build
+## Build the Mac app
 
 ```sh
 git clone https://github.com/michaelabrowne/markdown-reader.git
@@ -34,7 +34,7 @@ cd markdown-reader
 
 The first build runs `npm install` to fetch the libraries the app bundles. The app is written to `dist/Markdown Reader.app`.
 
-## Install
+## Install on a Mac
 
 Copy the app into Applications:
 
@@ -48,17 +48,52 @@ The app is signed ad hoc (not with a developer certificate), so a copy built on 
 
 To open every `.md` file with it: in Finder, select a `.md` file, choose File > Get Info, set **Open with** to Markdown Reader, and click **Change All**.
 
+## Windows
+
+The Windows app shows the same page in Microsoft's WebView2, which comes with Windows 10 and 11. It runs on .NET Framework 4.8, also part of Windows, so there is nothing else to install.
+
+### Download
+
+Every push to `main` is built on GitHub: open the [Windows build](https://github.com/michaelabrowne/markdown-reader/actions/workflows/windows.yml) runs, choose the latest, and download **MarkdownReader-windows** under Artifacts. It holds:
+
+- `MarkdownReader-setup.exe`: installs for your account only (no administrator rights needed), adds a Start menu entry, and puts Markdown Reader in **Open with** for `.md` files.
+- `MarkdownReader-windows.zip`: the app as a folder, to run without installing.
+
+Pushing a tag such as `v1.0.0` also attaches both files to a GitHub release.
+
+The app isn't signed with a code-signing certificate, so Windows SmartScreen warns the first time it runs. Choose **More info**, then **Run anyway**.
+
+To open every `.md` file with it: right-click a `.md` file, choose **Open with > Choose another app**, pick Markdown Reader, and tick **Always**.
+
+### Build on Windows
+
+Needs [Node.js](https://nodejs.org), [Python 3](https://www.python.org) and the [.NET SDK](https://dotnet.microsoft.com/download) (8 or later). [Inno Setup 6](https://jrsoftware.org/isinfo.php) is optional and makes the installer.
+
+```powershell
+git clone https://github.com/michaelabrowne/markdown-reader.git
+cd markdown-reader
+powershell -ExecutionPolicy Bypass -File win\build.ps1
+```
+
+The app is written to `dist\windows\Markdown Reader`, with a zip and (with Inno Setup) the installer beside it.
+
 ## How it is put together
 
 | Path | What it is |
 |---|---|
 | `web/index.html` | The page: rendering, editor, toolbar, outline. It also works on its own in a browser, using CDN copies of its libraries. |
 | `web/guide.md` | The built-in guide. `tools/embed-guide.py` copies it into the page at build time. |
-| `mac/main.swift` | The app: an AppKit document app that shows the page in a WKWebView and handles opening, saving, tabs, menus and file changes. |
+| `mac/main.swift` | The Mac app: an AppKit document app that shows the page in a WKWebView and handles opening, saving, tabs, menus and file changes. |
 | `mac/Info.plist` | App details and the markdown file types it opens. |
 | `mac/make-icon.swift` | Draws the app icon. |
-| `mac/fonts.css` | Points the page at the bundled fonts. |
-| `build.sh` | Builds the app: bundles the libraries and fonts, swaps the page's CDN links for the bundled copies, draws the icon, compiles and signs. |
+| `web/fonts.css` | Points the bundled page at the bundled fonts. |
+| `tools/bundle-web.py` | Copies the page, libraries and fonts into an app, swapping the page's CDN links for the bundled copies. Both builds use it. |
+| `build.sh` | Builds the Mac app: bundles the page, draws the icon, compiles and signs. |
+| `win/Program.cs`, `win/DocumentForm.cs` | The Windows app: a WinForms window per file, showing the page in WebView2. |
+| `win/build.ps1` | Builds the Windows app, zip and installer. |
+| `win/installer.iss` | The Inno Setup installer. |
+| `win/selftest/` | A document the GitHub build opens in the finished Windows app, to check the page draws tables, images and diagrams. |
+| `.github/workflows/windows.yml` | Builds and tests the Windows app on GitHub. |
 
 To change the guide, edit `web/guide.md` and rebuild. To try the page in a browser, open `web/index.html` directly or serve the folder:
 

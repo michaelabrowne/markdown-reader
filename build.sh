@@ -10,26 +10,10 @@ RES="$APP/Contents/Resources"
 [ -d node_modules ] || npm install --no-audit --no-fund
 
 rm -rf build "$APP"
-mkdir -p build "$APP/Contents/MacOS" "$RES/web/lib" "$RES/web/fonts"
+mkdir -p build "$APP/Contents/MacOS"
 
-# Page, with CDN libraries and Google Fonts swapped for bundled copies so it works offline.
-cp node_modules/marked/marked.min.js node_modules/dompurify/dist/purify.min.js \
-   node_modules/@highlightjs/cdn-assets/highlight.min.js node_modules/mermaid/dist/mermaid.min.js "$RES/web/lib/"
-for f in spectral/files/spectral-latin-{400-normal,400-italic,500-normal,700-normal} \
-         inter/files/inter-latin-{400,500,600}-normal; do
-  cp "node_modules/@fontsource/$f.woff2" "$RES/web/fonts/"
-done
-cp mac/fonts.css "$RES/web/fonts.css"
-python3 -I tools/embed-guide.py .   # web/guide.md becomes the page's built-in guide
-python3 -I - web/index.html "$RES/web/index.html" <<'PY'
-import re, sys
-s = open(sys.argv[1]).read()
-s = re.sub(r'<link rel="preconnect"[^>]*>\n?', '', s)
-s = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>', '<link rel="stylesheet" href="fonts.css">', s)
-s = re.sub(r'https://cdnjs\.cloudflare\.com/ajax/libs/[^/]+/[^/]+/([\w.-]+\.js)', r'lib/\1', s)
-assert 'cdnjs' not in s and 'googleapis' not in s, 'a remote URL is left in the page'
-open(sys.argv[2], 'w').write(s)
-PY
+# Page, libraries and fonts
+python3 -I tools/bundle-web.py . "$RES/web"
 
 # Icon
 swiftc -O mac/make-icon.swift -o build/make-icon
