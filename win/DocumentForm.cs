@@ -80,7 +80,6 @@ namespace MarkdownReader
             core.WebMessageReceived += OnMessage;
             core.NavigationStarting += OnNavigationStarting;
             core.NewWindowRequested += (s, e) => { e.Handled = true; OpenExternal(e.Uri); };
-            web.AcceleratorKeyPressed += OnAcceleratorKey;
             if (App.SelfTestOutput != null) core.NavigationCompleted += (s, e) => _ = SelfTest();
             core.Navigate("https://app.mdr/index.html");
         }
@@ -387,28 +386,8 @@ namespace MarkdownReader
                     App.Name, MessageBoxButtons.OK, MessageBoxIcon.Information)));
         }
 
-        // Shortcuts pressed while the page has focus reach WebView2 first; run the matching menu item.
-        void OnAcceleratorKey(object sender, CoreWebView2AcceleratorKeyPressedEventArgs e)
-        {
-            if (e.KeyEventKind != CoreWebView2KeyEventKind.KeyDown && e.KeyEventKind != CoreWebView2KeyEventKind.SystemKeyDown) return;
-            var key = (Keys)e.VirtualKey;
-            if (key == Keys.Add) key = Keys.Oemplus;
-            if (key == Keys.Subtract) key = Keys.OemMinus;
-            var keys = key | ModifierKeys;
-            var item = AllItems(menu.Items).FirstOrDefault(i => i.ShortcutKeys == keys && i.Enabled);
-            if (item == null) return;
-            e.Handled = true;
-            BeginInvoke((Action)item.PerformClick);
-        }
-
-        static IEnumerable<ToolStripMenuItem> AllItems(ToolStripItemCollection items)
-        {
-            foreach (var i in items.OfType<ToolStripMenuItem>())
-            {
-                yield return i;
-                foreach (var c in AllItems(i.DropDownItems)) yield return c;
-            }
-        }
+        // The WinForms WebView2 control hands shortcut keys it doesn't use to the window,
+        // so the menu shortcuts below work while the page has focus.
 
         void Paste()
         {
