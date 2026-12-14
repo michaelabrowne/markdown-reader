@@ -38,6 +38,7 @@ namespace MarkdownReader
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Directory.CreateDirectory(DataDir);
+            System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;  // for Open Web Address
             using (var s = typeof(App).Assembly.GetManifestResourceStream("app.ico")) Icon = new Icon(s);
 
             if (args.Length == 3 && args[0] == "--selftest")
@@ -83,6 +84,9 @@ namespace MarkdownReader
         }
 
         public static void New() => Add(new DocumentForm(null, false));
+
+        // A document that didn't come from a file: pasted markdown, or the text at a web address.
+        public static void NewWith(string text, string name) => Add(new DocumentForm(null, false, text, name));
 
         public static void ShowGuide() => Add(new DocumentForm(null, true));
 

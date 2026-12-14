@@ -22,4 +22,8 @@ flowchart LR
 
 ![picture](picture.png)
 
+Maths: $E = mc^2$. And a footnote.[^1]
+
 See [the other file](other.md).
+
+[^1]: The footnote.

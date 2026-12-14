@@ -30,6 +30,14 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         }
         let ext = file.pathExtension.lowercased()
         let mime = Self.mimeTypes[ext] ?? UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream"
+        // Files beside the document carry a header that lets the page read pictures back, to put them in copies and exports.
+        if url.host == "file", let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields:
+            ["Content-Type": mime, "Content-Length": String(data.count), "Access-Control-Allow-Origin": "*"]) {
+            task.didReceive(r)
+            task.didReceive(data)
+            task.didFinish()
+            return
+        }
         task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: mime.hasPrefix("text/") ? "utf-8" : nil))
         task.didReceive(data)
         task.didFinish()
@@ -66,13 +74,14 @@ final class DropWebView: WKWebView {
 final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDelegate {
     var text = ""
     var isGuide = false
+    var suggestedName: String?   // for documents made from pasted markdown or a web address
     private var web: WKWebView?
     private var ready = false
 
     override class var autosavesInPlace: Bool { true }
 
     override var displayName: String! {
-        get { isGuide && fileURL == nil ? "Markdown Guide" : super.displayName }
+        get { fileURL == nil ? (isGuide ? "Markdown Guide" : suggestedName ?? super.displayName) : super.displayName }
         set { super.displayName = newValue }
     }
 
@@ -178,7 +187,132 @@ final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDe
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(t, forType: .string)
             }
+        case "copyRich":
+            // Rich text for Pages, Word and Mail, HTML for web apps such as Google Docs, markdown for plain text fields.
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            if let rtf = m["rtf"] as? String { pb.setData(Data(rtf.utf8), forType: .rtf) }
+            if let html = m["html"] as? String { pb.setString(html, forType: .html) }
+            if let t = m["text"] as? String { pb.setString(t, forType: .string) }
+        case "theme":
+            let dark = (m["dark"] as? Bool) == true
+            web?.window?.appearance = (m["mode"] as? String) == "auto" ? nil : NSAppearance(named: dark ? .darkAqua : .aqua)
+        case "print":
+            runPrint(savingTo: nil)
+        case "pdf":
+            exportPDF(name: m["name"] as? String ?? "Document.pdf")
+        case "export":
+            if let name = m["name"] as? String, let t = m["text"] as? String { export(name: name, text: t) }
+        case "newWith":
+            if let t = m["text"] as? String { (NSApp.delegate as? AppDelegate)?.newDocument(text: t, name: m["name"] as? String) }
+        case "fetch":
+            fetch(m["url"] as? String ?? "", id: m["id"])
+        case "pickFolder":
+            pickFolder(id: m["id"])
+        case "listDir":
+            listFolder(m["path"] as? String ?? "", id: m["id"])
         default: break
+        }
+    }
+
+    // Answers a question the page asked (see `ask` in the page).
+    private func reply(_ id: Any?, _ result: [String: Any]) {
+        guard let id = id as? Int, let data = try? JSONSerialization.data(withJSONObject: result),
+              let json = String(data: data, encoding: .utf8) else { return }
+        js("reply(\(id), \(json))")
+    }
+
+    // Printing uses the page's print styles. With a file to save to, it writes a paged PDF without showing the print panel.
+    private func runPrint(savingTo pdf: URL?) {
+        guard let web, let win = web.window else { js("printed()"); return }
+        let info = printInfo.copy() as! NSPrintInfo
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isHorizontallyCentered = false
+        info.isVerticallyCentered = false
+        info.topMargin = 50; info.bottomMargin = 50; info.leftMargin = 46; info.rightMargin = 46
+        if let pdf {
+            info.jobDisposition = .save
+            info.dictionary().setValue(pdf, forKey: NSPrintInfo.AttributeKey.jobSavingURL.rawValue)
+        }
+        let op = web.printOperation(with: info)
+        op.showsPrintPanel = pdf == nil
+        op.showsProgressPanel = true
+        op.view?.frame = NSRect(origin: .zero, size: info.paperSize)
+        op.runModal(for: win, delegate: self, didRun: #selector(printDidRun(_:success:contextInfo:)), contextInfo: nil)
+    }
+
+    @objc private func printDidRun(_ op: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        js("printed()")
+    }
+
+    private func exportPDF(name: String) {
+        guard let win = web?.window else { js("printed()"); return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.allowedContentTypes = [.pdf]
+        panel.beginSheetModal(for: win) { [weak self] r in
+            guard let self else { return }
+            guard r == .OK, let url = panel.url else { self.js("printed()"); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.runPrint(savingTo: url) }  // after the sheet has gone
+        }
+    }
+
+    // Saves text the page made (a web page, a Word document as RTF, the markdown) where the user chooses.
+    private func export(name: String, text: String) {
+        guard let win = web?.window else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        if let type = UTType(filenameExtension: (name as NSString).pathExtension) { panel.allowedContentTypes = [type] }
+        panel.beginSheetModal(for: win) { r in
+            guard r == .OK, let url = panel.url else { return }
+            do { try Data(text.utf8).write(to: url, options: .atomic) } catch { NSApp.presentError(error) }
+        }
+    }
+
+    private func fetch(_ address: String, id: Any?) {
+        guard let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            reply(id, ["ok": false, "error": "That is not a web address."]); return
+        }
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.setValue("text/markdown, text/plain, */*", forHTTPHeaderField: "Accept")
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
+            var r: [String: Any] = ["ok": false]
+            if let err {
+                r["error"] = err.localizedDescription
+            } else if let http = resp as? HTTPURLResponse, let data {
+                r["status"] = http.statusCode
+                r["mime"] = http.mimeType ?? ""
+                if (200..<300).contains(http.statusCode) {
+                    if data.count > 5_000_000 { r["error"] = "That file is too large to open." }
+                    else { r["ok"] = true; r["text"] = String(decoding: data, as: UTF8.self) }
+                }
+            }
+            let result = r
+            DispatchQueue.main.async { self?.reply(id, result) }
+        }.resume()
+    }
+
+    private func pickFolder(id: Any?) {
+        guard let win = web?.window else { reply(id, [:]); return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Pin"
+        panel.beginSheetModal(for: win) { [weak self] r in
+            if r == .OK, let url = panel.url { self?.reply(id, ["path": url.path]) } else { self?.reply(id, [:]) }
+        }
+    }
+
+    // Markdown files in a pinned folder. "~" stands for the home folder.
+    private func listFolder(_ path: String, id: Any?) {
+        let dir = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        var isDir: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDir) && isDir.boolValue
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let files = exists ? MarkdownDocument.markdownFiles(in: dir) : []
+            DispatchQueue.main.async { self?.reply(id, ["path": dir.path, "files": files, "exists": exists]) }
         }
     }
 
@@ -207,6 +341,10 @@ final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDe
     @objc func actualSizeText(_ sender: Any?) { js("size(0)") }
     @objc func toggleWidePage(_ sender: Any?) { js("size('w')") }
     @objc func toggleFileList(_ sender: Any?) { js("toggleFiles()") }
+    // Menu items that the page carries out: Find, Print, Zen Mode and the rest. The command's name is the item's represented object.
+    @objc func pageCommand(_ sender: NSMenuItem) {
+        if let c = sender.representedObject as? String, c.allSatisfy({ $0.isLetter }) { js("cmd('\(c)')") }
+    }
     @objc func showInFinder(_ sender: Any?) {
         if let u = fileURL { NSWorkspace.shared.activateFileViewerSelecting([u]) } else { NSSound.beep() }
     }
@@ -225,6 +363,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { NSDocumentController.shared.openDocument(nil) }
         return false
+    }
+    // A document that didn't come from a file: pasted markdown, or the text at a web address.
+    func newDocument(text: String, name: String?) {
+        let dc = NSDocumentController.shared
+        guard let doc = try? dc.makeUntitledDocument(ofType: dc.defaultType ?? markdownType) as? MarkdownDocument else { return }
+        doc.text = text
+        if let name, !name.isEmpty { doc.suggestedName = (name as NSString).deletingPathExtension }
+        dc.addDocument(doc)
+        doc.makeWindowControllers()
+        doc.showWindows()
     }
     @objc func showGuide(_ sender: Any?) {
         let dc = NSDocumentController.shared
@@ -252,12 +400,20 @@ func buildMenu(appName: String) -> NSMenu {
         main.addItem(holder)
         return m
     }
+    // An item the page carries out (see MarkdownDocument.pageCommand).
+    func page(_ title: String, _ command: String, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+        let i = item(title, #selector(MarkdownDocument.pageCommand(_:)), key, mods)
+        i.representedObject = command
+        return i
+    }
 
     let services = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
     services.submenu = NSMenu(title: "Services")
     NSApp.servicesMenu = services.submenu
     menu(appName, [
         item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        .separator(),
+        page("Settings…", "settings", ","),
         .separator(), services, .separator(),
         item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
         item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
@@ -272,6 +428,9 @@ func buildMenu(appName: String) -> NSMenu {
     menu("File", [
         item("New", #selector(NSDocumentController.newDocument(_:)), "n"),
         item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"),
+        page("Open Quickly…", "open", "o", [.command, .shift]),
+        page("Open Web Address…", "url"),
+        page("Paste Markdown…", "paste", "v", [.command, .shift]),
         recent, .separator(),
         item("Close", #selector(NSWindow.performClose(_:)), "w"),
         item("Save…", #selector(NSDocument.save(_:)), "s"),
@@ -281,6 +440,11 @@ func buildMenu(appName: String) -> NSMenu {
         item("Revert To Saved", #selector(NSDocument.revertToSaved(_:))),
         .separator(),
         item("Show in Finder", #selector(MarkdownDocument.showInFinder(_:)), "r", [.command, .shift]),
+        .separator(),
+        page("Export as PDF…", "pdf"),
+        page("Export as Word Document (RTF)…", "exportRtf"),
+        page("Export as Web Page…", "exportHtml"),
+        page("Print…", "print", "p"),
     ])
     menu("Edit", [
         item("Undo", Selector(("undo:")), "z"),
@@ -290,6 +454,14 @@ func buildMenu(appName: String) -> NSMenu {
         item("Copy", #selector(NSText.copy(_:)), "c"),
         item("Paste", #selector(NSText.paste(_:)), "v"),
         item("Select All", #selector(NSText.selectAll(_:)), "a"),
+        .separator(),
+        page("Copy as Rich Text", "rich", "c", [.command, .shift]),
+        page("Copy as Markdown", "copyMd"),
+        page("Copy as HTML", "copyHtml"),
+        .separator(),
+        page("Find…", "find", "f"),
+        page("Find Next", "findNext", "g"),
+        page("Find Previous", "findPrev", "g", [.command, .shift]),
     ])
     menu("View", [
         item("Read", #selector(MarkdownDocument.setViewMode(_:)), "1", tag: 0),
@@ -298,6 +470,9 @@ func buildMenu(appName: String) -> NSMenu {
         .separator(),
         item("Show or Hide File List", #selector(MarkdownDocument.toggleFileList(_:)), "s", [.command, .control]),
         item("Wide Page", #selector(MarkdownDocument.toggleWidePage(_:))),
+        page("Zen Mode", "zen", "f", [.command, .shift]),
+        page("Present as Slides", "present"),
+        page("Light, Dark or Automatic", "theme"),
         .separator(),
         item("Bigger Text", #selector(MarkdownDocument.biggerText(_:)), "+"),
         item("Smaller Text", #selector(MarkdownDocument.smallerText(_:)), "-"),

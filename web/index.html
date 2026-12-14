@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,14 +10,17 @@
 /* VOICE everyday tool, calm and bookish
    IDEA a well-set printed page on a reading desk: the document is the picture
    PICTURE the rendered markdown itself, typeset like a journal article, outline in the margin
-   COLOUR plain black on white, neutral greys for the chrome, no accent colour
+   COLOUR plain black on white (or white on near-black), neutral greys for the chrome, no accent colour
    TYPE Spectral for the reading text and headings, Inter for the chrome, the system monospace for code
    LAYOUT files rail left, page centred, outline right; on a phone the page alone with a drawer */
-:root{color-scheme:light;--bg:#ffffff;--ink:#111111;--mute:#666666;--rail:#f7f7f7;--line:#e3e3e3;--acc:#111111;--accbg:#ececec;--code:#f6f6f6;--hl:#fff2a8;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+:root{color-scheme:light;--bg:#ffffff;--ink:#111111;--mute:#666666;--rail:#f7f7f7;--line:#e3e3e3;--acc:#111111;--accbg:#ececec;--code:#f6f6f6;--hl:#fff2a8;--hit:#ffd54a;--shade:#0003;
+--hk:#0b3d91;--hs:#1a6b2f;--hn:#9a4a00;--ht:#6a1b9a;--hy:#8c1d40;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+html[data-theme=dark]{color-scheme:dark;--bg:#17181b;--ink:#e8e8e8;--mute:#9b9ca1;--rail:#1d1e22;--line:#32343a;--acc:#f2f2f2;--accbg:#2c2e34;--code:#202227;--hl:#5c4d00;--hit:#a37a00;--shade:#000a;
+--hk:#8ab4ff;--hs:#8fd19e;--hn:#f0a868;--ht:#d0a2f7;--hy:#f08fb0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
-button,select{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:260px minmax(0,1fr);height:100%}
 .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .brand{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;font-weight:600;font-size:15px}
@@ -25,9 +28,11 @@ button,select{font:inherit;color:inherit}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 10px}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;white-space:nowrap}
 .btn:hover{border-color:var(--acc);color:var(--acc)}
-.btn:focus-visible,.doc a:focus-visible,.files button:focus-visible,.toc a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:focus-visible,.doc a:focus-visible,.files button:focus-visible,.toc a:focus-visible,input:focus-visible,select:focus-visible,.pop button:focus-visible,.seg button:focus-visible,.tabs button:focus-visible,.rows button:focus-visible,dialog textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
-.btn.wide{grid-column:1/-1}
+.btn.pri{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.btn.pri:hover{color:var(--bg);opacity:.85}
+.btn.ico{min-width:36px;padding:0 8px}
 #filter{margin:0 12px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
 .files{list-style:none;margin:0;padding:0 8px 12px;overflow:auto;flex:1}
 .files li{display:flex;align-items:center;border-radius:8px}
@@ -39,26 +44,51 @@ button,select{font:inherit;color:inherit}
 .files li:hover .x,.files li.cur .x{opacity:1}
 .files .x:hover{color:var(--ink);background:var(--line)}
 .empty{color:var(--mute);font-size:13px;padding:8px 12px}
-.foot{border-top:1px solid var(--line);padding:10px 16px;color:var(--mute);font-size:13px}
-.main{display:flex;flex-direction:column;overflow:hidden}
+.foot{border-top:1px solid var(--line);padding:10px 16px;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.main{display:flex;flex-direction:column;overflow:hidden;position:relative}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bar h1{font:600 15px Inter,sans-serif;margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 120px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:none;padding:0 12px;min-height:34px;cursor:pointer;font-size:14px}
 .seg button.on{background:var(--accbg);color:var(--acc);font-weight:600}
 #menu{display:none}
-.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 230px;overflow:hidden}
+#prog{height:2px;background:none;flex:none}
+#prog i{display:block;height:100%;width:0;background:var(--mute)}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 230px;overflow:hidden;position:relative}
 .stage.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .stage.edit{grid-template-columns:minmax(0,1fr)}
 .stage.split .toc,.stage.edit .toc,.stage.edit #view,.stage.read .ed{display:none}
+.stage.split.pl .ed{order:2;border-right:0;border-left:1px solid var(--line)}
 .ed{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--code);overflow:hidden}
 .tools{display:flex;flex-wrap:wrap;gap:2px;padding:6px 10px;border-bottom:1px solid var(--line)}
 .tools button{border:0;background:none;min-width:34px;height:34px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--mute)}
 .tools button:hover{background:var(--line);color:var(--ink)}
 .tools i{width:1px;background:var(--line);margin:6px 4px}
-#src{flex:1;border:0;resize:none;padding:22px 28px;background:none;color:var(--ink);font:14px/1.6 var(--mono);width:100%;tab-size:2}
+/* The editor is a see-through textarea lying exactly on a coloured copy of its text. The copy sets the
+   height and the box around both scrolls, so the two can never drift apart. */
+.edscroll{flex:1;overflow:auto;position:relative}
+.edgrid{display:grid;min-height:100%;position:relative}
+#hl,#src{grid-area:1/1;margin:0;border:0;padding:22px 28px;font:14px/1.6 var(--mono);tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:0}
+#hl{color:var(--ink);pointer-events:none;overflow:hidden;counter-reset:ln}
+#hl>div{counter-increment:ln;position:relative}
+#src{resize:none;background:none;color:transparent;caret-color:var(--ink);overflow:hidden;width:100%;height:100%;outline:0}
+.nums #hl,.nums #src{padding-left:66px}
+.nums #hl>div::before{content:counter(ln);position:absolute;left:-56px;width:42px;text-align:right;color:var(--mute);opacity:.65}
+.nohl.edscroll{overflow:hidden}
+.nohl .edgrid{height:100%}
+.nohl #hl{display:none}
+.nohl #src{color:var(--ink);overflow:auto}
+.x-h{font-weight:700}
+.x-b{font-weight:700}
+.x-i{font-style:italic}
+.x-s{text-decoration:line-through;color:var(--mute)}
+.x-c{color:var(--hs)}
+.x-a{color:var(--hk)}
+.x-k{color:var(--hn)}
+.x-t{color:var(--ht)}
+.x-m{color:var(--mute)}
 #view{overflow:auto;scroll-behavior:smooth}
-.doc{max-width:var(--w,50rem);margin:0 auto;padding:40px clamp(18px,4vw,48px) 30vh;font:var(--fs,18px)/1.7 Spectral,Georgia,serif}
+.doc{max-width:var(--w,50rem);margin:0 auto;padding:40px clamp(18px,4vw,48px) 30vh;font:var(--fs,18px)/var(--lh,1.7) var(--ff,Spectral,Georgia,serif)}
 .doc h1,.doc h2,.doc h3,.doc h4{font-weight:700;line-height:1.15;letter-spacing:-.01em;margin:1.8em 0 .5em;text-wrap:balance;scroll-margin-top:16px}
 .doc h1{font-size:2.1em;margin-top:.2em}
 .doc h2{font-size:1.5em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
@@ -66,10 +96,12 @@ button,select{font:inherit;color:inherit}
 .doc h4,.doc h5,.doc h6{font-size:1em}
 .doc a{color:var(--acc);text-underline-offset:3px}
 .doc img{max-width:100%;border-radius:6px}
+.doc img.zoom{cursor:zoom-in}
 .doc blockquote{margin:1.2em 0;padding:.2em 1.1em;border-left:3px solid var(--acc);color:var(--mute);font-style:italic}
 .doc code{font:.84em var(--mono);background:var(--code);border:1px solid var(--line);border-radius:5px;padding:.1em .35em;overflow-wrap:anywhere}
 .doc pre{position:relative;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;line-height:1.55}
 .doc pre code{border:0;padding:0;background:none;overflow-wrap:normal;font-size:.78em;white-space:pre}
+.doc.wrap pre:not(.plain) code{white-space:pre-wrap;overflow-wrap:anywhere}
 .doc pre.plain{line-height:1.25}
 .doc pre.plain code{display:inline-block}
 .doc pre .cp{position:absolute;top:8px;right:8px;font:12px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 8px;cursor:pointer;opacity:0}
@@ -84,6 +116,8 @@ button,select{font:inherit;color:inherit}
 .doc li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
 .doc input[type=checkbox]{accent-color:var(--acc);margin-right:.5em;transform:translateY(1px)}
 .doc mark{background:var(--hl);color:inherit}
+mark.sr{background:var(--hl);color:inherit;border-radius:2px}
+mark.sr.cur{background:var(--hit);outline:2px solid var(--hit)}
 .doc kbd{font:.8em var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.05em .4em;background:var(--code)}
 .doc details{border:1px solid var(--line);border-radius:8px;padding:.4em 1em;margin:1em 0}
 .doc summary{cursor:pointer;font:500 15px Inter,sans-serif}
@@ -91,14 +125,20 @@ button,select{font:inherit;color:inherit}
 .doc .fm b{font-weight:600;color:var(--ink)}
 .doc .al{font-style:normal;color:var(--ink);border-left-width:4px;background:color-mix(in srgb,var(--c) 9%,transparent);border-left-color:var(--c);border-radius:0 8px 8px 0;padding:.6em 1.1em}
 .doc .al>.at{font:600 14px Inter,sans-serif;color:var(--c);margin:.3em 0 .2em}
+html[data-theme=dark] .doc .al>.at{color:color-mix(in srgb,var(--c) 60%,#fff)}
 .doc .mm{text-align:center;margin:1.5em 0;line-height:1.5} /* the spacing Mermaid sizes its boxes for */
 .doc .mm svg{max-width:100%;height:auto}
-.hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#0b3d91}
-.hljs-string,.hljs-attr,.hljs-template-tag{color:#1a6b2f}
-.hljs-number,.hljs-literal,.hljs-symbol{color:#9a4a00}
+.doc div.math{margin:1.2em 0;text-align:center;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.doc .math:not(.ok){font:.84em var(--mono);color:var(--mute)}
+.doc .fns{margin-top:3em;border-top:1px solid var(--line);font-size:.86em;color:var(--mute)}
+.doc .fns ol{padding-left:1.4em}
+.doc sup.fnr a{text-decoration:none;padding:0 .15em}
+.hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:var(--hk)}
+.hljs-string,.hljs-attr,.hljs-template-tag{color:var(--hs)}
+.hljs-number,.hljs-literal,.hljs-symbol{color:var(--hn)}
 .hljs-comment,.hljs-quote{color:var(--mute);font-style:italic}
-.hljs-title,.hljs-section,.hljs-name{color:#6a1b9a}
-.hljs-type,.hljs-class,.hljs-variable{color:#8c1d40}
+.hljs-title,.hljs-section,.hljs-name{color:var(--ht)}
+.hljs-type,.hljs-class,.hljs-variable{color:var(--hy)}
 .toc{border-left:1px solid var(--line);overflow:auto;padding:28px 14px 28px 18px;font-size:13px}
 .toc b{display:block;font-weight:600;margin-bottom:8px}
 .toc a{display:block;color:var(--mute);text-decoration:none;padding:4px 8px;border-left:2px solid transparent;line-height:1.35}
@@ -107,33 +147,126 @@ button,select{font:inherit;color:inherit}
 .toc .l3{padding-left:20px}.toc .l4{padding-left:32px}
 .drop{position:fixed;inset:12px;border:3px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font:600 22px Inter,sans-serif;color:var(--acc);z-index:9}
 body.dragging .drop{display:grid}
-.native #openD{display:none}
-.native #newD{grid-column:auto}
+/* find bar, back-to-top, toast */
+#find{position:absolute;top:10px;right:18px;z-index:6;display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 6px 24px var(--shade)}
+#find[hidden],#top[hidden]{display:none}
+#find input{border:0;background:none;outline:0;width:210px;padding:4px 6px;font-size:14px}
+#find span{color:var(--mute);font-size:12px;min-width:52px;text-align:right;padding-right:4px}
+#find button,.xb{border:0;background:none;width:30px;height:30px;border-radius:6px;cursor:pointer;color:var(--mute);font-size:15px}
+#find button:hover,.xb:hover{background:var(--accbg);color:var(--ink)}
+#top{position:absolute;right:22px;bottom:22px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;box-shadow:0 4px 16px var(--shade);font-size:16px}
+.stage.read #top{right:252px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* menus and the reading panel */
+.pop{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 36px var(--shade);padding:6px;min-width:220px;max-width:min(340px,92vw)}
+.pop[hidden]{display:none}
+.pop>button{display:flex;width:100%;align-items:baseline;gap:14px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:14px}
+.pop>button:hover,.pop>button:focus-visible{background:var(--accbg)}
+.pop>button small{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+#aa{padding:14px;width:290px}
+.rows{display:grid;gap:12px}
+.rows label,.rows .lab{font-size:12px;color:var(--mute);display:block;margin-bottom:5px}
+.rows .seg{display:flex}
+.rows .seg button{flex:1;min-height:32px;padding:0 6px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.step button{border:0;background:none;width:44px;height:32px;cursor:pointer;font-size:16px}
+.step button:hover{background:var(--accbg)}
+.step output{flex:1;text-align:center;font-size:13px}
+/* dialogs */
+dialog.dlg{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(680px,94vw);max-height:min(640px,88vh);box-shadow:0 24px 80px var(--shade);overflow:hidden}
+dialog.dlg[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0006}
+.dh{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.dh b{font-weight:600;margin-right:auto}
+.tabs{display:flex;gap:2px;margin-right:auto;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--mute)}
+.tabs button.on{background:var(--accbg);color:var(--ink);font-weight:600}
+.db{padding:14px 16px 16px;overflow:auto;display:grid;gap:12px;align-content:start}
+.db .rowb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.db input[type=url],.db input[type=text],.db textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 11px;font-size:15px}
+.db textarea{min-height:240px;resize:vertical;font:13px/1.5 var(--mono)}
+.db .hint{color:var(--mute);font-size:13px;margin:0}
+.db .err{color:#d32f2f;font-size:13px;margin:0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;border-radius:8px}
+.list li:hover{background:var(--accbg)}
+.list .it{flex:1;border:0;background:none;text-align:left;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;font-size:14px}
+.list .it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .it small{grid-column:1;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .it em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;color:var(--mute);font-size:12px}
+.fold{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;margin-top:4px}
+.fold span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:12px;text-decoration:underline}
+.setr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
+.setr small{grid-column:1;color:var(--mute);font-size:12px}
+.setr select{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;grid-row:1/3;grid-column:2}
+.setr input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);grid-row:1/3;grid-column:2}
+/* image lightbox and slides */
+#lb,#deck{position:fixed;inset:0;z-index:50;display:none}
+#lb.on{display:grid;place-items:center;background:#000d}
+#lb img{max-width:94vw;max-height:92vh;border-radius:6px;background:#fff}
+#lb button,#deck .nav button{position:absolute;border:0;background:#0008;color:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px}
+#lb .p{left:16px;top:50%}#lb .n{right:16px;top:50%}#lb .c{right:16px;top:16px}
+#deck.on{display:flex;flex-direction:column;background:var(--bg)}
+#deck .sw{flex:1;overflow:auto;display:grid;align-items:center}
+.doc.slide{max-width:min(1100px,92vw);width:100%;padding:5vh 4vw;font-size:clamp(20px,2.3vw,34px)}
+.doc.slide table{font-size:.7em}
+#deck .nav{display:flex;align-items:center;gap:10px;padding:10px 16px;color:var(--mute);font-size:13px}
+#deck .nav button{position:static;background:none;color:var(--mute);border:1px solid var(--line);width:36px;height:36px;font-size:15px}
+#deck .nav span{margin-right:auto}
+/* zen mode: the page and nothing else */
+body.zen .rail,body.zen .bar,body.zen .toc{display:none}
+body.zen .app{grid-template-columns:minmax(0,1fr)}
+body.zen .stage.read{grid-template-columns:minmax(0,1fr)}
+body.zen .stage.read #top{right:22px}
+.nat{display:none}
+.native .nat{display:revert}
+.native .web{display:none}
 .native .bar h1{visibility:hidden}
 .native.nofiles .app{grid-template-columns:minmax(0,1fr)}
 .native.nofiles .rail{display:none}
 .note{font-size:12px;color:var(--mute)}
-@media(max-width:1100px){.stage.read{grid-template-columns:minmax(0,1fr)}.stage.read .toc{display:none}}
+@media(max-width:1100px){.stage.read{grid-template-columns:minmax(0,1fr)}.stage.read .toc{display:none}.stage.read #top{right:22px}}
 @media(max-width:760px){
 .app{grid-template-columns:minmax(0,1fr)}
-.rail{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:5;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0004}
+.rail{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:8;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0004}
 body.nav .rail{transform:none}
 #menu{display:inline-flex}
 .stage.split{grid-template-columns:minmax(0,1fr)}
 .stage.split #view{display:none}
-#fsz{display:none}
+#stats{display:none}
+#find{left:10px;right:10px}#find input{flex:1;width:auto}
 }
-@media(prefers-reduced-motion:reduce){.rail{transition:none}#view{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.rail,#toast{transition:none}#view{scroll-behavior:auto}}
+/* Printing and PDF: the page alone, black on white, whatever is on screen */
+@media print{
+:root,html[data-theme=dark]{color-scheme:light;--bg:#fff;--ink:#111;--mute:#555;--line:#ccc;--acc:#111;--code:#f6f6f6;--hl:#fff2a8}
+html,body{height:auto;overflow:visible;background:#fff}
+.rail,.bar,.toc,.ed,.drop,.pop,dialog,#find,#top,#prog,#toast,#lb,#deck,.doc pre .cp{display:none!important}
+.app,.main,.stage{display:block!important;height:auto;overflow:visible}
+#view{display:block!important;overflow:visible}
+.doc{max-width:none;padding:0;font-size:11.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc pre,.doc pre code{white-space:pre-wrap!important;overflow-wrap:anywhere}
+.doc pre.plain{width:auto!important;margin-left:0!important}
+.doc pre.plain code{font-size:8pt!important}
+.doc h1,.doc h2,.doc h3,.doc h4{break-after:avoid}
+.doc pre,.doc table,.doc img,.doc .mm,.doc blockquote,.doc tr{break-inside:avoid}
+.doc .tw{overflow:visible}
+.doc details{border:0;padding:0}
+mark.sr{background:none;outline:0}
+@page{margin:18mm 16mm}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="rail" id="rail">
-    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="24" height="20" rx="4" fill="#111"/><path d="M6 17V9l3.5 4L13 9v8M17 9v8m-3-3 3 3 3-3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Markdown Reader</div>
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="24" height="20" rx="4" fill="currentColor"/><path d="M6 17V9l3.5 4L13 9v8M17 9v8m-3-3 3 3 3-3" fill="none" stroke="var(--rail)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Markdown Reader</div>
     <div class="acts">
-      <button class="btn" id="openF" title="Open files (⌘O)">Open files</button>
-      <button class="btn" id="openD">Open folder</button>
-      <button class="btn wide" id="newD">New document</button>
+      <button class="btn" id="openB" title="Recent files, folders, a web address or pasted markdown (⇧⌘O)">Open…</button>
+      <button class="btn" id="newD" title="New document">New</button>
     </div>
     <input id="filter" type="search" placeholder="Filter documents" aria-label="Filter documents">
     <ul class="files" id="files"></ul>
@@ -147,26 +280,55 @@ body.nav .rail{transform:none}
       <div class="seg" role="group" aria-label="View mode">
         <button data-m="read" class="on">Read</button><button data-m="split">Split</button><button data-m="edit">Edit</button>
       </div>
-      <div class="seg" id="fsz" role="group" aria-label="Text size">
-        <button data-f="-1" aria-label="Smaller text">A−</button><button data-f="1" aria-label="Larger text">A+</button><button data-f="w" aria-label="Toggle wide page" id="wide">↔</button>
-      </div>
-      <button class="btn" id="copy">Copy</button>
+      <button class="btn" id="aaB" title="Reading preferences" aria-haspopup="true">Aa</button>
+      <button class="btn" id="copyB" aria-haspopup="true">Copy ▾</button>
+      <button class="btn" id="expB" aria-haspopup="true">Export ▾</button>
+      <button class="btn ico" id="themeB" title="Light, dark or automatic" aria-label="Change theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg></button>
+      <button class="btn ico" id="moreB" title="More" aria-label="More" aria-haspopup="true">⋯</button>
     </div>
+    <div id="prog" aria-hidden="true"><i></i></div>
     <div class="stage read" id="stage">
       <div class="ed">
         <div class="tools" id="tools" role="toolbar" aria-label="Formatting">
-          <button data-t="h" title="Heading" aria-label="Heading"><b>H</b></button><button data-t="b" title="Bold (⌘B)" aria-label="Bold"><b>B</b></button><button data-t="i" title="Italic (⌘I)" aria-label="Italic"><i style="width:auto;background:none;margin:0">I</i></button><button data-t="s" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button><i></i>
+          <button data-t="h" title="Heading" aria-label="Heading"><b>H</b></button><button data-t="b" title="Bold (⌘B)" aria-label="Bold"><b>B</b></button><button data-t="i" title="Italic (⌘I)" aria-label="Italic"><i style="width:auto;background:none;margin:0">I</i></button><button data-t="s" title="Strikethrough (⇧⌘X)" aria-label="Strikethrough"><s>S</s></button><i></i>
           <button data-t="ul" title="Bulleted list" aria-label="Bulleted list">•</button><button data-t="ol" title="Numbered list" aria-label="Numbered list">1.</button><button data-t="task" title="Task" aria-label="Task">☐</button><button data-t="q" title="Quote" aria-label="Quote">❝</button><i></i>
           <button data-t="c" title="Inline code" aria-label="Inline code">&lt;/&gt;</button><button data-t="pre" title="Code block" aria-label="Code block">{ }</button><button data-t="a" title="Link (⌘K)" aria-label="Link">🔗</button><button data-t="tbl" title="Table" aria-label="Table">▦</button><button data-t="hr" title="Divider" aria-label="Divider">―</button><i></i><button data-t="help" title="Markdown guide" aria-label="Markdown guide">?</button>
         </div>
-        <textarea id="src" spellcheck="false" aria-label="Markdown source"></textarea>
+        <div class="edscroll" id="edscroll"><div class="edgrid"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" aria-label="Markdown source"></textarea></div></div>
       </div>
       <div id="view"><article class="doc" id="doc"></article></div>
       <nav class="toc" id="toc" aria-label="Outline"></nav>
+      <div id="find" role="search" hidden>
+        <input id="findQ" type="text" placeholder="Find in document" aria-label="Find in document" autocomplete="off" spellcheck="false">
+        <span id="findN"></span>
+        <button data-f="prev" title="Previous (⇧Return)" aria-label="Previous match">↑</button><button data-f="next" title="Next (Return)" aria-label="Next match">↓</button><button data-f="close" title="Close (Esc)" aria-label="Close find">×</button>
+      </div>
+      <button id="top" title="Back to top (gg)" aria-label="Back to top" hidden>↑</button>
     </div>
   </main>
 </div>
 <div class="drop">Drop markdown files to open</div>
+<div class="pop" id="pop" role="menu" hidden></div>
+<div class="pop" id="aa" hidden>
+  <div class="rows">
+    <div><span class="lab">Font</span><div class="seg" data-r="font"><button data-v="serif">Serif</button><button data-v="sans">Sans</button><button data-v="mono">Mono</button></div></div>
+    <div><span class="lab">Text size</span><div class="step" data-r="fs"><button data-d="-1" aria-label="Smaller text">−</button><output></output><button data-d="1" aria-label="Larger text">+</button></div></div>
+    <div><span class="lab">Line spacing</span><div class="step" data-r="lh"><button data-d="-1" aria-label="Tighter lines">−</button><output></output><button data-d="1" aria-label="Looser lines">+</button></div></div>
+    <div><span class="lab">Page width</span><div class="seg" data-r="width"><button data-v="narrow">Narrow</button><button data-v="comfortable">Comfort</button><button data-v="wide">Wide</button><button data-v="full">Full</button></div></div>
+    <div><span class="lab">Long code lines</span><div class="seg" data-r="wrap"><button data-v="0">Scroll</button><button data-v="1">Wrap</button></div></div>
+  </div>
+</div>
+<dialog class="dlg" id="openDlg" aria-label="Open">
+  <div class="dh"><div class="tabs" id="openTabs"><button data-tab="recent">Recent</button><button data-tab="folders" class="nat">Folders</button><button data-tab="plans" class="nat">Claude plans</button><button data-tab="url">Web address</button><button data-tab="paste">Paste</button></div><button class="xb" data-close aria-label="Close">×</button></div>
+  <div class="db" id="openBody"></div>
+</dialog>
+<dialog class="dlg" id="setDlg" aria-label="Settings">
+  <div class="dh"><b>Settings</b><button class="xb" data-close aria-label="Close">×</button></div>
+  <div class="db" id="setBody"></div>
+</dialog>
+<div id="lb" role="dialog" aria-label="Image"><img alt=""><button class="p" aria-label="Previous image">‹</button><button class="n" aria-label="Next image">›</button><button class="c" aria-label="Close">×</button></div>
+<div id="deck" role="dialog" aria-label="Slides"><div class="sw"><article class="doc slide" id="slide"></article></div><div class="nav"><span id="slideN"></span><button data-s="-1" aria-label="Previous slide">‹</button><button data-s="1" aria-label="Next slide">›</button><button data-s="x" title="Leave (Esc)" aria-label="Leave slides">×</button></div></div>
+<div id="toast" role="status"></div>
 <input type="file" id="pickF" multiple accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain,image/*" hidden>
 <input type="file" id="pickD" webkitdirectory multiple hidden>
 
@@ -176,51 +338,141 @@ body.nav .rail{transform:none}
 <script>
 {
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem('mdr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('mdr.' + k, JSON.stringify(v)); } catch {} } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const SAMPLE = "---\ntitle: Markdown guide\ncovers: writing markdown, and the Markdown Reader editor\n---\n# Markdown guide\n\nMarkdown is plain text with a few marks that say how it should look: `#` for a heading, `**` for bold, `-` for a list. The file stays readable as text, and a reader like this one turns it into a formatted page.\n\nThis guide is itself markdown. Press **Split** to see the source beside the result, and try changing it: the **?** button in the toolbar always brings back a fresh copy.\n\n> [!TIP]\n> The quickest way to learn is the toolbar in Edit and Split view: select some text, press a button, and watch what it types.\n\n## Quick reference\n\n| You type | You get |\n|---|---|\n| `# Title` | A top-level heading |\n| `## Section` | A section heading (down to `######`) |\n| `**bold**` | **bold** |\n| `*italic*` | *italic* |\n| `~~struck~~` | ~~struck~~ |\n| `` `code` `` | `code` |\n| `[text](https://example.com)` | [text](https://example.com) |\n| `![alt text](picture.png)` | An image |\n| `- item` | A bulleted list |\n| `1. item` | A numbered list |\n| `- [ ] task` | A checkbox |\n| `> quote` | A quotation |\n| `---` | A dividing line |\n\n## Text\n\n**Paragraphs** are separated by a blank line. Lines next to each other join into one paragraph, so you can break long lines in the source wherever you like.\n\nTo force a **line break** inside a paragraph, end the line with a backslash `\\` or with two spaces.\\\nLike this.\n\n**Emphasis:**\n\n```markdown\n*italic* or _italic_\n**bold** or __bold__\n***bold italic***\n~~strikethrough~~\n`inline code`\n```\n\nTo show a character markdown would otherwise act on, put a backslash before it: `\\*not italic\\*` gives \\*not italic\\*.\n\n## Headings\n\n```markdown\n# Document title\n## Section\n### Subsection\n#### Smaller still\n```\n\nUse one `#` heading for the title and `##` for sections. Headings down to `####` appear in the **On this page** outline on the right, and each gets an anchor you can link to (see [Links](#links-and-images)).\n\n## Lists\n\n```markdown\n- Bullets start with -, * or +\n- Keep going on the next line\n  - Indent two spaces to nest\n  - Like this\n\n1. Numbered lists start with a number and a full stop\n2. The numbers you type don't have to be in order\n3. Markdown counts them for you\n\n- [x] A finished task\n- [ ] A task still to do\n```\n\n- Bullets start with -, * or +\n  - Indent two spaces to nest\n1. Numbered lists start with a number and a full stop\n2. Markdown counts them for you\n- [x] A finished task\n- [ ] A task still to do\n\nPut a blank line before a list when it follows a paragraph, or some readers will treat it as part of the paragraph.\n\n## Links and images\n\n```markdown\n[Inline link](https://commonmark.org)\n<https://commonmark.org>               a bare address in angle brackets\n[A file next to this one](setup.md)    opens that file\n[A section of this page](#tables)      jumps to the heading\n[Reference link][spec]\n\n[spec]: https://spec.commonmark.org\n```\n\nPlain addresses like https://commonmark.org become links on their own.\n\n**Section links** use the heading's text in lower case, with spaces turned into hyphens and punctuation dropped: `## Editor tips` becomes `#editor-tips`.\n\n**Images** use the same form with `!` in front:\n\n```markdown\n![A diagram of the player](img/player.png)\n```\n\nPaths are relative to the markdown file, so keep pictures in a folder beside it. In the Mac app they appear as soon as the file is open; in the browser version, use **Open folder** so the pictures come along.\n\n## Quotes and callouts\n\n```markdown\n> A quotation. It can run over several lines\n> and contain **formatting**.\n```\n\n> A quotation. It can run over several lines and contain **formatting**.\n\n**Callouts** are quotes that start with a label. There are five:\n\n```markdown\n> [!NOTE]\n> Background the reader should know.\n```\n\n> [!NOTE]\n> Background the reader should know.\n\n> [!TIP]\n> A better way to do something.\n\n> [!IMPORTANT]\n> Something the reader must not miss.\n\n> [!WARNING]\n> Something that could go wrong.\n\n> [!CAUTION]\n> Something that will cause harm if ignored.\n\n## Code\n\nInline code goes between single backticks: `npm install`. If the code itself has a backtick, use two: ``` `` a ` b `` ```.\n\n**Code blocks** go between lines of three backticks. Name the language after the opening backticks to get colour highlighting:\n\n````markdown\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n````\n\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n\nCommon names: `js`, `ts`, `python`, `swift`, `rust`, `go`, `java`, `kotlin`, `sh`, `json`, `yaml`, `html`, `css`, `sql`, `diff`.\n\nLeave the language off (or write `text`) for output, listings and drawings: the block is shown exactly as typed, with no colour. Every code block has a **Copy** button in its top corner.\n\n## Tables\n\n```markdown\n| Shortcut | Action        | Notes        |\n|:---------|:-------------:|-------------:|\n| ⌘B       | Bold          | Left aligned |\n| ⌘I       | Italic        | Centred      |\n| ⌘K       | Link          | Right        |\n```\n\n| Shortcut | Action | Notes |\n|:---|:---:|---:|\n| ⌘B | Bold | Left aligned |\n| ⌘I | Italic | Centred |\n| ⌘K | Link | Right |\n\n- The second line is required: it separates the heading row from the rest.\n- Colons in that line set alignment: `:---` left, `:---:` centre, `---:` right.\n- The columns don't need to line up in the source, though it is easier to read when they do.\n- To put a `|` inside a cell, write `\\|`.\n- Keep cells short. For long text, a list under a heading usually reads better than a table.\n\nThe **▦** button in the toolbar inserts a two-column table to start from.\n\n## Diagrams\n\n### Mermaid\n\nA code block named `mermaid` is drawn as a diagram:\n\n````markdown\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n````\n\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n\nMermaid also draws sequence diagrams, timelines, pie charts and more:\n\n```mermaid\nsequenceDiagram\n  You->>Reader: Open README.md\n  Reader->>You: Formatted page\n  You->>Reader: Edit in Split view\n  Reader-->>You: Live preview\n```\n\nThe full syntax is at [mermaid.js.org](https://mermaid.js.org/intro/).\n\n### Text drawings\n\nBox-drawing characters in a plain code block make diagrams that also read well as text, in a terminal or on GitHub:\n\n```\n┌──────────┐     ┌──────────┐\n│  Editor  │ ──▶ │  Reader  │\n└──────────┘     └──────────┘\n```\n\nEvery line of a drawing must be the same number of characters wide, or the right-hand edges won't meet. The editor uses a fixed-width font, so if the edges look ragged in Edit view, they are ragged in the file. Wide drawings stretch past the reading column so they show whole.\n\n## Other things you can use\n\n**Front matter**: lines between `---` at the very top of a file are details about the document, shown in the small box at the top of the page.\n\n```markdown\n---\ntitle: Release notes\ndate: 2026-12-04\n---\n```\n\n**Dividing line**: `---` on a line of its own, with a blank line above it (directly under text, `---` turns that text into a heading).\n\n**A little HTML** works for things markdown has no mark for:\n\n```markdown\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save.\nThis is <mark>highlighted<\/mark>.\nH<sub>2<\/sub>O and E = mc<sup>2<\/sup>\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n```\n\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save. This is <mark>highlighted<\/mark>. H<sub>2<\/sub>O and E = mc<sup>2<\/sup>.\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n\nScripts, forms and styles in HTML are removed for safety. Footnotes (`[^1]`) are not supported.\n\n---\n\n## Editor tips\n\n### Views\n\n| View | Shortcut | Use it for |\n|---|---|---|\n| Read | ⌘1 | Reading, with the outline beside the page |\n| Split | ⌘2 | Writing with a live preview; the preview scrolls with the source |\n| Edit | ⌘3 | Writing with the whole window |\n\n⌘1 to ⌘3 work in the Mac app. In both versions, ⌘E switches between Read and Edit, and ⌘\\ turns Split on and off.\n\n### The toolbar\n\nThe buttons above the source work on whatever you have selected. With nothing selected they type a placeholder and select it, ready for you to type over.\n\n| Button | Shortcut | What it does |\n|---|---|---|\n| **H** | | Makes the line a `##` heading |\n| **B** | ⌘B | Bold |\n| *I* | ⌘I | Italic |\n| ~~S~~ | | Strikethrough |\n| • | | Bulleted list, one item per selected line |\n| 1. | | Numbered list, one item per selected line |\n| ☐ | | Task list |\n| ❝ | | Quote |\n| &lt;/&gt; | | Inline code |\n| { } | | Code block |\n| 🔗 | ⌘K | Link: wraps the selection, then selects `https://` so you can paste the address |\n| ▦ | | Inserts a table |\n| ― | | Dividing line |\n| ? | | Opens this guide |\n\n### Typing faster\n\n- **Lists carry on by themselves.** Press Return at the end of a list item and the next bullet, number, checkbox or `>` is typed for you. Press Return on an empty item to end the list.\n- **Tab** types two spaces. Press it at the start of a list item to nest that item.\n- **Select several lines** before pressing •, 1., ☐ or ❝ to turn them all into list items or quotes at once.\n- **Undo** (⌘Z) and **Redo** (⇧⌘Z) step back through every change, including the toolbar's.\n- **Leave a blank line** between paragraphs, lists, tables and code blocks. Most surprises in markdown come from a missing blank line.\n\n### Reading\n\n- **On this page** on the right lists the headings and follows you as you scroll. Click one to jump there.\n- **A− and A+** change the text size (⌘− and ⌘+ in the Mac app, where ⌘0 resets it). **↔** widens the page for wide tables.\n- **Copy** copies the whole document as markdown.\n\n### In the Mac app\n\n- **Edits save to the file as you go**, the way TextEdit does; the title bar says *Edited* until they are saved. File > Revert To Saved goes back to the last saved copy, and ⌘S saves at once.\n- **The file list** shows the other markdown files in the same folder and the folders below it. Type in *Filter documents* to narrow it; ⌃⌘S hides it.\n- **Links to other files** open them in a new tab. Drop markdown files on the window or the Dock icon to open them too.\n- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.\n- File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.\n\n### In the Windows app\n\n- Use **Ctrl** wherever this guide says ⌘: Ctrl+1 to Ctrl+3 switch views, Ctrl+B is bold, Ctrl+S saves.\n- **Edits save to the file as you go.** The title bar shows a `*` until they are saved. File > Revert to Saved goes back to the last saved copy.\n- **The file list** shows the other markdown files in the same folder and below it; Ctrl+Shift+L hides it.\n- **Links to other files** open them in a new window. Drop markdown files on the window to open them too.\n- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.\n- File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.\n\n### In the browser version\n\n- Open files with **Open files**, **Open folder**, or by dropping them on the page.\n- Documents and edits are kept in that browser only. Use **Copy** to take your edits somewhere else.\n";
+const SAMPLE = "---\ntitle: Markdown guide\ncovers: writing markdown, and the Markdown Reader editor\n---\n# Markdown guide\n\nMarkdown is plain text with a few marks that say how it should look: `#` for a heading, `**` for bold, `-` for a list. The file stays readable as text, and a reader like this one turns it into a formatted page.\n\nThis guide is itself markdown. Press **Split** to see the source beside the result, and try changing it: the **?** button in the toolbar always brings back a fresh copy.\n\n> [!TIP]\n> The quickest way to learn is the toolbar in Edit and Split view: select some text, press a button, and watch what it types.\n\n## Quick reference\n\n| You type | You get |\n|---|---|\n| `# Title` | A top-level heading |\n| `## Section` | A section heading (down to `######`) |\n| `**bold**` | **bold** |\n| `*italic*` | *italic* |\n| `~~struck~~` | ~~struck~~ |\n| `` `code` `` | `code` |\n| `[text](https://example.com)` | [text](https://example.com) |\n| `![alt text](picture.png)` | An image |\n| `- item` | A bulleted list |\n| `1. item` | A numbered list |\n| `- [ ] task` | A checkbox |\n| `> quote` | A quotation |\n| `---` | A dividing line |\n\n## Text\n\n**Paragraphs** are separated by a blank line. Lines next to each other join into one paragraph, so you can break long lines in the source wherever you like.\n\nTo force a **line break** inside a paragraph, end the line with a backslash `\\` or with two spaces.\\\nLike this.\n\n**Emphasis:**\n\n```markdown\n*italic* or _italic_\n**bold** or __bold__\n***bold italic***\n~~strikethrough~~\n`inline code`\n```\n\nTo show a character markdown would otherwise act on, put a backslash before it: `\\*not italic\\*` gives \\*not italic\\*.\n\n## Headings\n\n```markdown\n# Document title\n## Section\n### Subsection\n#### Smaller still\n```\n\nUse one `#` heading for the title and `##` for sections. Headings down to `####` appear in the **On this page** outline on the right, and each gets an anchor you can link to (see [Links](#links-and-images)).\n\n## Lists\n\n```markdown\n- Bullets start with -, * or +\n- Keep going on the next line\n  - Indent two spaces to nest\n  - Like this\n\n1. Numbered lists start with a number and a full stop\n2. The numbers you type don't have to be in order\n3. Markdown counts them for you\n\n- [x] A finished task\n- [ ] A task still to do\n```\n\n- Bullets start with -, * or +\n  - Indent two spaces to nest\n1. Numbered lists start with a number and a full stop\n2. Markdown counts them for you\n- [x] A finished task\n- [ ] A task still to do\n\nPut a blank line before a list when it follows a paragraph, or some readers will treat it as part of the paragraph.\n\n## Links and images\n\n```markdown\n[Inline link](https://commonmark.org)\n<https://commonmark.org>               a bare address in angle brackets\n[A file next to this one](setup.md)    opens that file\n[A section of this page](#tables)      jumps to the heading\n[Reference link][spec]\n\n[spec]: https://spec.commonmark.org\n```\n\nPlain addresses like https://commonmark.org become links on their own.\n\n**Section links** use the heading's text in lower case, with spaces turned into hyphens and punctuation dropped: `## Editor tips` becomes `#editor-tips`.\n\n**Images** use the same form with `!` in front:\n\n```markdown\n![A diagram of the player](img/player.png)\n```\n\nPaths are relative to the markdown file, so keep pictures in a folder beside it. In the Mac and Windows apps they appear as soon as the file is open; in the browser version, use **Open folder** so the pictures come along.\n\n## Quotes and callouts\n\n```markdown\n> A quotation. It can run over several lines\n> and contain **formatting**.\n```\n\n> A quotation. It can run over several lines and contain **formatting**.\n\n**Callouts** are quotes that start with a label. There are five:\n\n```markdown\n> [!NOTE]\n> Background the reader should know.\n```\n\n> [!NOTE]\n> Background the reader should know.\n\n> [!TIP]\n> A better way to do something.\n\n> [!IMPORTANT]\n> Something the reader must not miss.\n\n> [!WARNING]\n> Something that could go wrong.\n\n> [!CAUTION]\n> Something that will cause harm if ignored.\n\n## Code\n\nInline code goes between single backticks: `npm install`. If the code itself has a backtick, use two: ``` `` a ` b `` ```.\n\n**Code blocks** go between lines of three backticks. Name the language after the opening backticks to get colour highlighting:\n\n````markdown\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n````\n\n```python\ndef greet(name):\n    return f\"Hello, {name}\"\n```\n\nCommon names: `js`, `ts`, `python`, `swift`, `rust`, `go`, `java`, `kotlin`, `sh`, `json`, `yaml`, `html`, `css`, `sql`, `diff`.\n\nLeave the language off (or write `text`) for output, listings and drawings: the block is shown exactly as typed, with no colour. Every code block has a **Copy** button in its top corner.\n\n## Tables\n\n```markdown\n| Shortcut | Action        | Notes        |\n|:---------|:-------------:|-------------:|\n| ⌘B       | Bold          | Left aligned |\n| ⌘I       | Italic        | Centred      |\n| ⌘K       | Link          | Right        |\n```\n\n| Shortcut | Action | Notes |\n|:---|:---:|---:|\n| ⌘B | Bold | Left aligned |\n| ⌘I | Italic | Centred |\n| ⌘K | Link | Right |\n\n- The second line is required: it separates the heading row from the rest.\n- Colons in that line set alignment: `:---` left, `:---:` centre, `---:` right.\n- The columns don't need to line up in the source, though it is easier to read when they do.\n- To put a `|` inside a cell, write `\\|`.\n- Keep cells short. For long text, a list under a heading usually reads better than a table.\n\nThe **▦** button in the toolbar inserts a two-column table to start from.\n\n## Diagrams\n\n### Mermaid\n\nA code block named `mermaid` is drawn as a diagram:\n\n````markdown\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n````\n\n```mermaid\nflowchart LR\n  A[Write] --> B{Happy?}\n  B -->|Yes| C[Publish]\n  B -->|No| A\n```\n\nMermaid also draws sequence diagrams, timelines, pie charts and more:\n\n```mermaid\nsequenceDiagram\n  You->>Reader: Open README.md\n  Reader->>You: Formatted page\n  You->>Reader: Edit in Split view\n  Reader-->>You: Live preview\n```\n\nThe full syntax is at [mermaid.js.org](https://mermaid.js.org/intro/).\n\n### Text drawings\n\nBox-drawing characters in a plain code block make diagrams that also read well as text, in a terminal or on GitHub:\n\n```\n┌──────────┐     ┌──────────┐\n│  Editor  │ ──▶ │  Reader  │\n└──────────┘     └──────────┘\n```\n\nEvery line of a drawing must be the same number of characters wide, or the right-hand edges won't meet. The editor uses a fixed-width font, so if the edges look ragged in Edit view, they are ragged in the file. Wide drawings stretch past the reading column so they show whole.\n\n## Other things you can use\n\n**Front matter**: lines between `---` at the very top of a file are details about the document, shown in the small box at the top of the page.\n\n```markdown\n---\ntitle: Release notes\ndate: 2026-12-04\n---\n```\n\n**Dividing line**: `---` on a line of its own, with a blank line above it (directly under text, `---` turns that text into a heading).\n\n**A little HTML** works for things markdown has no mark for:\n\n```markdown\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save.\nThis is <mark>highlighted<\/mark>.\nH<sub>2<\/sub>O and E = mc<sup>2<\/sup>\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n```\n\nPress <kbd>⌘<\/kbd> <kbd>S<\/kbd> to save. This is <mark>highlighted<\/mark>. H<sub>2<\/sub>O and E = mc<sup>2<\/sup>.\n\n<details>\n<summary>Click to show more<\/summary>\n\nHidden text, which can use **markdown** too.\n\n<\/details>\n\nScripts, forms and styles in HTML are removed for safety.\n\n## Maths\n\nFormulas are written in LaTeX between dollar signs: one `$` on each side inside a sentence, two for a formula on its own line.\n\n```markdown\nThe area of a circle is $A = \\pi r^2$.\n\n$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$\n```\n\nThe area of a circle is $A = \\pi r^2$.\n\n$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$\n\n`\\( ... \\)` and `\\[ ... \\]` work too, which is how chat assistants often write formulas. A price such as $5 is left alone: the dollars only count as maths when there is no space just inside them.\n\n## Footnotes\n\n```markdown\nMarkdown was first released in 2004.[^1]\n\n[^1]: By John Gruber, with Aaron Swartz.\n```\n\nMarkdown was first released in 2004.[^1]\n\n[^1]: By John Gruber, with Aaron Swartz.\n\nThe notes are numbered in the order they are used and collected at the end of the page, each with a link back to its place.\n\n## Slides\n\n**⋯ > Present as slides** shows the document one section at a time, cut at each dividing line (`---`). The arrow keys and Space move between slides, and Esc leaves. A document with `marp: true` in its front matter opens as slides straight away.\n\n---\n\n## Editor tips\n\n### Views\n\n| View | Shortcut | Use it for |\n|---|---|---|\n| Read | ⌘1 | Reading, with the outline beside the page |\n| Split | ⌘2 | Writing with a live preview; the preview scrolls with the source |\n| Edit | ⌘3 | Writing with the whole window |\n\n⌘1 to ⌘3 work in the Mac and Windows apps. Everywhere, ⌘E or ⌘U switches between Read and Edit, and ⌘\\ turns Split on and off. The editor and the page stay at the same place when you change view, and in Split the page follows the line you are on.\n\nThe source is coloured as you type (headings, emphasis, links, lists and code). **⋯ > Settings** turns that off, adds line numbers, and moves the preview to the left.\n\n### The toolbar\n\nThe buttons above the source work on whatever you have selected. With nothing selected they type a placeholder and select it, ready for you to type over.\n\n| Button | Shortcut | What it does |\n|---|---|---|\n| **H** | | Makes the line a `##` heading |\n| **B** | ⌘B | Bold; press it again to take the bold off |\n| *I* | ⌘I | Italic, the same way |\n| ~~S~~ | ⇧⌘X | Strikethrough, the same way |\n| • | | Bulleted list, one item per selected line |\n| 1. | | Numbered list, one item per selected line |\n| ☐ | | Task list |\n| ❝ | | Quote |\n| &lt;/&gt; | | Inline code |\n| { } | | Code block |\n| 🔗 | ⌘K | Link: wraps the selection, then selects `https://` so you can paste the address |\n| ▦ | | Inserts a table |\n| ― | | Dividing line |\n| ? | | Opens this guide |\n\n### Typing faster\n\n- **Lists carry on by themselves.** Press Return at the end of a list item and the next bullet, number, checkbox or `>` is typed for you. Press Return on an empty item to end the list.\n- **Tab** types two spaces. Press it at the start of a list item to nest that item.\n- **Select several lines** before pressing •, 1., ☐ or ❝ to turn them all into list items or quotes at once.\n- **Undo** (⌘Z) and **Redo** (⇧⌘Z) step back through every change, including the toolbar's.\n- **Leave a blank line** between paragraphs, lists, tables and code blocks. Most surprises in markdown come from a missing blank line.\n\n### Reading\n\n- **On this page** on the right lists the headings and follows you as you scroll. Click one to jump there.\n- **Aa** opens the reading preferences: serif, sans or fixed-width text, its size (⌘− and ⌘+ in the apps, where ⌘0 resets it), the line spacing, the page width, and whether long code lines scroll or wrap.\n- **The half-moon button** switches between light, dark and automatic, which follows your computer.\n- **Find** (⌘F, or `/`) marks every match and shows how many there are. Return goes to the next one, ⇧Return to the one before, Esc closes it. It searches the source in Edit view.\n- **Zen mode** (⇧⌘F) hides everything but the page. Esc brings the rest back.\n- **Click a picture** to see it large. The arrow keys move between the pictures on the page.\n- **Select some text and right-click** to copy it, search for it, or ask an assistant about it.\n- **Your place is remembered**: a document opens where you stopped reading, and the thin line under the toolbar shows how far through it you are.\n\nWith the page in front (not the editor), these keys move around without the mouse. Settings turns them off.\n\n| Key | Moves |\n|---|---|\n| `j` `k` | Down and up a little |\n| `d` `u` | Down and up half a page |\n| `gg` `G` | To the top and to the bottom |\n| `[` `]` | To the heading before and the heading after |\n| `/` | Opens Find |\n\n### Opening\n\n**Open…** (⇧⌘O) gathers the ways in:\n\n- **Recent**: the files you have opened, with how far you read each one.\n- **Folders** (in the apps): pin the folders you keep markdown in, and their files are one click away.\n- **Claude plans** (in the apps): the plans Claude Code keeps in `~/.claude/plans`.\n- **Web address**: opens the markdown at a link. A GitHub, Gist, GitLab or Bitbucket file page works as it is.\n- **Paste** (⇧⌘V): renders markdown from the clipboard. Text copied from an API response, with `\\n` written out instead of line breaks, is put right first.\n\n### Copying and exporting\n\n**Copy** puts the whole document on the clipboard:\n\n- **Rich text** (⇧⌘C) pastes into Word, Pages, Mail, Google Docs and Notion with its headings, tables, lists and code intact.\n- **Markdown** is the source as written.\n- **HTML** is the page as code.\n\n**Export** saves it as a file:\n\n- **PDF** (⌘P is Print, which can also save a PDF): the page as printed, black on white whatever the theme.\n- **Word document (.rtf)**: opens in Word, Pages and LibreOffice.\n- **Web page (.html)**: one file with its pictures and diagrams inside, to send or publish.\n- **Markdown (.md)**.\n\nDiagrams go into rich text and Word documents as pictures, drawn in light colours whatever the theme. Formulas go in as their LaTeX source.\n\n### In the Mac app\n\n- **Edits save to the file as you go**, the way TextEdit does; the title bar says *Edited* until they are saved. File > Revert To Saved goes back to the last saved copy, and ⌘S saves at once.\n- **The file list** shows the other markdown files in the same folder and the folders below it. Type in *Filter documents* to narrow it; ⌃⌘S hides it.\n- **Links to other files** open them in a new tab. Drop markdown files on the window or the Dock icon to open them too.\n- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.\n- File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.\n- Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too.\n\n### In the Windows app\n\n- Use **Ctrl** wherever this guide says ⌘: Ctrl+1 to Ctrl+3 switch views, Ctrl+B is bold, Ctrl+S saves.\n- **Edits save to the file as you go.** The title bar shows a `*` until they are saved. File > Revert to Saved goes back to the last saved copy.\n- **The file list** shows the other markdown files in the same folder and below it; Ctrl+Shift+L hides it.\n- **Links to other files** open them in a new window. Drop markdown files on the window to open them too.\n- **If another app changes the file**, the page reloads, as long as you have no unsaved edits.\n- File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.\n- Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too. F3 finds the next match.\n\n### In the browser version\n\n- Open files with **Open… > Browse files** or **Open folder**, or by dropping them on the page. Use **Open folder** when a document has pictures beside it.\n- Documents and edits are kept in that browser only. Use **Copy** or **Export** to take your edits somewhere else.\n- **PDF** opens the browser's print window: choose *Save as PDF* there.\n";
 
 // Inside the Mac app (WKWebView) or the Windows app (WebView2). Both send the same messages.
 const WIN = !!(window.chrome && window.chrome.webview);
 const NATIVE = WIN || !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mdr);
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const post = m => { if (WIN) window.chrome.webview.postMessage(m); else if (NATIVE) window.webkit.messageHandlers.mdr.postMessage(m); };
+// Questions to the app (fetch a web address, list a folder, choose a folder); it answers through mdrNative.reply.
+let askN = 0; const asks = new Map();
+const ask = m => new Promise(ok => { const id = ++askN; asks.set(id, ok); post({ ...m, id }); });
 if (NATIVE) document.documentElement.classList.add('native');
-if (WIN) document.querySelectorAll('[title]').forEach(b => b.title = b.title.replace('⌘', 'Ctrl+'));
+if (!MAC) $$('[title]').forEach(b => b.title = b.title.replace('⇧⌘', 'Ctrl+Shift+').replace('⌘', 'Ctrl+').replace('⇧Return', 'Shift+Enter').replace('Return', 'Enter'));
 const copyText = t => NATIVE ? (post({ type: 'copy', text: t }), Promise.resolve()) : navigator.clipboard.writeText(t);
 let nfiles = [], ndir = '', nrel = '';
 const fileBase = d => (WIN ? 'https://file.mdr' : 'mdr://file') + (d.abs || '').split('/').map(encodeURIComponent).join('/');
 let docs = NATIVE ? [] : store.get('docs', null) || [{ id: 'welcome', name: 'Markdown guide.md', path: 'Guide', text: SAMPLE }];
 let cur = store.get('cur', docs[0]?.id);
 let mode = store.get('mode', 'read');
-let fs = store.get('fs', 18), wide = store.get('wide', false);
+let fs = store.get('fs', 18);
+const set = Object.assign({ theme: 'light', breaks: false, hl: true, nums: false, side: 'right', vim: true, marp: true }, store.get('set', {}));
+const rd = Object.assign({ font: 'serif', lh: 1.7, width: store.get('wide', false) ? 'wide' : 'comfortable', wrap: false }, store.get('rd', {}));
+let prog = store.get('prog', {});      // how far down each document was read, 0 to 1
+let recent = store.get('recent', []);  // files opened in the apps, newest first
+let pins = store.get('pins', []);      // pinned folders (apps only)
 const images = new Map(); // relative path -> blob url (this visit only)
 const save = () => { if (NATIVE) return; store.set('docs', docs); store.set('cur', cur); };
 const doc = () => docs.find(d => d.id === cur) || docs[0];
+const docKey = d => d.abs || d.id;
+const baseName = d => (d.name || 'Untitled').replace(/\.(md|markdown|mdown|mkd|mkdn|txt)$/i, '');
 
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1900); }
+
+// ---- theme ----
+const mq = matchMedia('(prefers-color-scheme: dark)');
+let printing = false;
+const isDark = () => !printing && (set.theme === 'dark' || (set.theme === 'auto' && mq.matches));
+function applyTheme() {
+  const dark = isDark(), t = dark ? 'dark' : 'light';
+  if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
+  $('#themeB').title = 'Theme: ' + set.theme + ' (click to change)';
+  post({ type: 'theme', mode: set.theme, dark });
+}
+mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme);
+
+// ---- markdown ----
 marked.setOptions({ gfm: true, breaks: false });
+
+// Footnotes ([^1] and [^1]: text) and maths ($x$, $$x$$, \(x\), \[x\]), which marked doesn't read by itself.
+let fn = { known: new Set(), order: [], defs: {} };
+const mathHtml = (tex, block) => block ? `<div class="math">${esc(tex)}</div>\n` : `<span class="math">${esc(tex)}</span>`;
+marked.use({ extensions: [
+  { name: 'fnDef', level: 'block',
+    start(s) { const m = s.match(/(?:^|\n)\[\^[^\]\s]+\]:/); return m ? m.index + (m[0][0] === '\n' ? 1 : 0) : undefined; },
+    tokenizer(s) {
+      const m = /^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n[ \t]+\S[^\n]*)*)(?:\n|$)/.exec(s); if (!m) return;
+      fn.known.add(m[1]);
+      const t = { type: 'fnDef', raw: m[0], id: m[1], tokens: [] };
+      this.lexer.inline(m[2].replace(/\n[ \t]+/g, ' '), t.tokens); return t;
+    },
+    renderer(t) { fn.defs[t.id] = this.parser.parseInline(t.tokens); return ''; } },
+  { name: 'fnRef', level: 'inline',
+    start(s) { const i = s.indexOf('[^'); return i < 0 ? undefined : i; },
+    tokenizer(s) { const m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && fn.known.has(m[1])) return { type: 'fnRef', raw: m[0], id: m[1] }; },
+    renderer(t) { let n = fn.order.indexOf(t.id) + 1; const first = !n; if (first) n = fn.order.push(t.id); return `<sup class="fnr"><a href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}>${n}</a></sup>`; } },
+  { name: 'mathBlock', level: 'block',
+    start(s) { const m = s.match(/(?:^|\n)(?:\$\$|\\\[)/); return m ? m.index + (m[0][0] === '\n' ? 1 : 0) : undefined; },
+    tokenizer(s) { const m = /^\$\$([\s\S]+?)\$\$[ \t]*(?:\n|$)/.exec(s) || /^\\\[([\s\S]+?)\\\][ \t]*(?:\n|$)/.exec(s); if (m && m[1].trim()) return { type: 'mathBlock', raw: m[0], tex: m[1].trim() }; },
+    renderer(t) { return mathHtml(t.tex, true); } },
+  { name: 'mathInline', level: 'inline',
+    start(s) { const m = s.match(/\$|\\\(|\\\[/); return m ? m.index : undefined; },
+    tokenizer(s) {
+      let m = /^\$\$([^$\n]+?)\$\$/.exec(s) || /^\\\[([^\n]+?)\\\]/.exec(s);
+      if (m) return { type: 'mathInline', raw: m[0], tex: m[1].trim(), block: true };
+      m = /^\\\(([^\n]+?)\\\)/.exec(s);
+      if (m) return { type: 'mathInline', raw: m[0], tex: m[1].trim() };
+      // $x$: no space just inside the dollars and no digit after, so prices like "$5 and $10" stay as text
+      m = /^\$((?:\\.|[^\\$\n])+?)\$(?!\d)/.exec(s);
+      if (m && !/^\s|\s$/.test(m[1])) return { type: 'mathInline', raw: m[0], tex: m[1] };
+    },
+    renderer(t) { return t.block ? `<span class="math" data-d="1">${esc(t.tex)}</span>` : mathHtml(t.tex, false); } },
+] });
 
 function slug(t, seen) {
   let s = t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-') || 'section';
   let n = s, i = 1; while (seen.has(n)) n = s + '-' + i++; seen.add(n); return n;
 }
+// Returns the front matter box, the text after it, its keys and values, and how many lines it took.
 function frontMatter(text) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-  if (!m) return ['', text];
-  const rows = m[1].split(/\r?\n/).map(l => l.match(/^([\w-]+):\s*(.*)$/)).filter(Boolean);
-  return ['<div class="fm">' + rows.map(r => `<b>${esc(r[1])}</b><span>${esc(r[2])}</span>`).join('') + '</div>', text.slice(m[0].length)];
+  if (!m) return ['', text, {}, 0];
+  const rows = m[1].split(/\r?\n/).map(l => l.match(/^([\w-]+):\s*(.*)$/)).filter(Boolean), meta = {};
+  rows.forEach(r => meta[r[1]] = r[2]);
+  return ['<div class="fm">' + rows.map(r => `<b>${esc(r[1])}</b><span>${esc(r[2])}</span>`).join('') + '</div>', text.slice(m[0].length), meta, m[0].split('\n').length - 1];
 }
 const ALERTS = { NOTE: ['Note', '#1d6fd8'], TIP: ['Tip', '#0a8a52'], IMPORTANT: ['Important', '#7a3fd8'], WARNING: ['Warning', '#c27a00'], CAUTION: ['Caution', '#d32f2f'] };
 
-let mermaidP = null;
+// Markdown to HTML. With lineBase, each top-level block is tagged with the source line it starts on
+// (an empty <i data-l> before it, moved onto the block after sanitising), which is what keeps the
+// editor and the page scrolled to the same place.
+function mdHtml(text, lineBase) {
+  fn = { known: new Set(), order: [], defs: {} };
+  marked.setOptions({ breaks: !!set.breaks });
+  let toks = marked.lexer(text);
+  if (lineBase != null) {
+    const out = []; let line = lineBase;
+    for (const t of toks) {
+      if (t.type !== 'space' && t.type !== 'def' && t.type !== 'fnDef' && t.type !== 'text') out.push({ type: 'html', block: true, raw: '', text: `<i data-l="${line}"></i>` });
+      out.push(t); line += (t.raw.match(/\n/g) || []).length;
+    }
+    out.links = toks.links; toks = out;
+  }
+  let html = marked.parser(toks);
+  const notes = fn.order.filter(id => fn.defs[id] != null);
+  if (notes.length) html += '<section class="fns"><ol>' + fn.order.map((id, i) => `<li id="fn-${i + 1}">${fn.defs[id] ?? ''} <a href="#fnref-${i + 1}" aria-label="Back to the text">↩</a></li>`).join('') + '</ol></section>';
+  return html;
+}
+
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+let mermaidP = null, katexP = null;
 function loadMermaid() {
-  if (!mermaidP) mermaidP = new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js';
-    s.onload = () => ok(window.mermaid); s.onerror = no; document.head.appendChild(s);
-  });
+  if (!mermaidP) mermaidP = loadScript('https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js').then(() => window.mermaid);
   return mermaidP;
+}
+function loadKatex() {
+  if (!katexP) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'; document.head.appendChild(l);
+    katexP = loadScript('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js').then(() => window.katex);
+  }
+  return katexP;
 }
 
 function resolve(base, rel) {
@@ -229,14 +481,13 @@ function resolve(base, rel) {
   return parts.join('/');
 }
 
+// Everything done to the HTML after it is on the page: anchors, callouts, code, images, diagrams, maths.
 let mmN = 0;
-function render() {
-  const d = doc(); if (!d) return;
-  const [fm, body] = frontMatter(d.text);
-  const html = DOMPurify.sanitize(fm + marked.parse(body), { ADD_ATTR: ['target'] });
-  const el = $('#doc'); el.innerHTML = html;
+const mmConfig = () => ({ startOnLoad: false, theme: isDark() ? 'dark' : 'neutral', securityLevel: 'strict', fontFamily: 'Inter' });
+function decorate(el, d, slide) {
+  el.querySelectorAll('i[data-l]').forEach(i => { const n = i.nextElementSibling; if (n && !n.dataset.l && n.tagName !== 'I') n.dataset.l = i.dataset.l; i.remove(); });
   const seen = new Set(), heads = [];
-  el.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { h.id = slug(h.textContent, seen); heads.push(h); });
+  el.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { if (!slide) h.id = slug(h.textContent, seen); heads.push(h); });
   el.querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.before(w); w.appendChild(t); });
   el.querySelectorAll('blockquote').forEach(b => {
     const p = b.querySelector('p'); const m = p && p.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br>)?/i);
@@ -248,7 +499,8 @@ function render() {
   const mms = [];
   el.querySelectorAll('pre code').forEach(c => {
     const lang = (c.className.match(/language-([\w+-]+)/) || [])[1];
-    if (lang === 'mermaid') { const div = document.createElement('div'); div.className = 'mm'; div.textContent = c.textContent; c.parentNode.replaceWith(div); mms.push(div); return; }
+    if (lang === 'mermaid') { const div = document.createElement('div'); div.className = 'mm'; div.textContent = c.textContent; div.dataset.src = c.textContent; if (c.parentNode.dataset.l) div.dataset.l = c.parentNode.dataset.l; c.parentNode.replaceWith(div); mms.push(div); return; }
+    if (lang === 'math' || lang === 'latex' && /^\s*\\begin|^\s*\$\$/.test(c.textContent)) { const div = document.createElement('div'); div.className = 'math'; div.textContent = c.textContent.replace(/^\s*\$\$|\$\$\s*$/g, ''); if (c.parentNode.dataset.l) div.dataset.l = c.parentNode.dataset.l; c.parentNode.replaceWith(div); return; }
     const orig = c.textContent;
     if (!lang || lang === 'text' || lang === 'txt' || lang === 'plain') {
       c.parentNode.classList.add('plain');
@@ -262,22 +514,42 @@ function render() {
     c.parentNode.appendChild(b);
   });
   el.querySelectorAll('img').forEach(i => {
-    const src = i.getAttribute('src') || ''; if (/^(https?:|data:|blob:)/.test(src)) return;
+    const src = i.getAttribute('src') || '';
+    if (!i.closest('a')) i.classList.add('zoom');
+    if (/^(https?:|data:|blob:)/.test(src)) return;
     const u = NATIVE ? (d.abs ? new URL(src, fileBase(d)).href : '') : images.get(resolve(d.path ? d.path + '/' + d.name : d.name, decodeURI(src)));
-    if (u) i.src = u; else { i.alt = (i.alt || src) + ' (image not loaded — open the folder)'; }
+    if (u) i.src = u; else { i.alt = (i.alt || src) + ' (image not loaded — open the folder)'; i.classList.remove('zoom'); }
   });
   el.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
   if (mms.length) loadMermaid().then(async m => {
-    m.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict', fontFamily: 'Inter' });
+    m.initialize(mmConfig());
     await document.fonts.load('16px Inter').catch(() => {});  // boxes sized before Inter loads cut off its wider text
-    mms.forEach(async div => { try { const { svg } = await m.render('mm' + (++mmN), div.textContent); div.innerHTML = svg; } catch (e) { div.textContent = 'Diagram error: ' + (e.message || e); } });
+    mms.forEach(async div => { try { const { svg } = await m.render('mm' + (++mmN), div.dataset.src); div.innerHTML = svg; } catch (e) { div.textContent = 'Diagram error: ' + (e.message || e); } });
   }).catch(() => mms.forEach(div => div.textContent = 'Could not load the diagram library.'));
+  const maths = [...el.querySelectorAll('.math')];
+  maths.forEach(m => m.dataset.tex = m.textContent);
+  if (maths.length) loadKatex().then(k => maths.forEach(m => {
+    try { k.render(m.dataset.tex, m, { displayMode: m.tagName === 'DIV' || !!m.dataset.d, throwOnError: false, output: 'htmlAndMathml' }); m.classList.add('ok'); } catch {}
+  })).catch(() => {});
+  return heads;
+}
+
+let anch = [], bodyLines = 1;
+function render() {
+  const d = doc(); if (!d) return;
+  const [fm, body, , fmLines] = frontMatter(d.text);
+  const html = DOMPurify.sanitize(fm + mdHtml(body, fmLines), { ADD_ATTR: ['target'] });
+  const el = $('#doc'); el.innerHTML = html;
+  const heads = decorate(el, d);
+  anch = [...el.querySelectorAll('[data-l]')]; bodyLines = d.text.split('\n').length;
   buildToc(heads);
   fitPre();
-  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
-  $('#stats').textContent = `${words.toLocaleString()} words · ${Math.max(1, Math.round(words / 230))} min`;
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0, tok = Math.round(d.text.length / 4);
+  $('#stats').textContent = `${words.toLocaleString()} words · ${Math.max(1, Math.round(words / 230))} min · ~${tok >= 1000 ? (tok / 1000).toFixed(tok < 10000 ? 1 : 0) + 'k' : tok} tokens`;
   $('#title').textContent = d.name;
   document.title = d.name + ' · Markdown Reader';
+  if (find.on && mode !== 'edit') runFind(true);
+  onViewScroll();
 }
 
 // Plain blocks (ASCII diagrams, listings) wider than the reading column widen past it, centred, into the
@@ -322,15 +594,155 @@ function renderFiles() {
   $('#files').innerHTML = list.length ? list.map(d => `<li class="${d.id === cur ? 'cur' : ''}"><button class="fn" data-id="${esc(d.id)}">${esc(d.name)}<small>${esc(d.path || 'Opened file')}</small></button><button class="x" data-x="${esc(d.id)}" aria-label="Close ${esc(d.name)}">×</button></li>`).join('') : '<li class="empty">No documents match.</li>';
 }
 
-function open(id) { cur = id; save(); $('#src').value = doc().text; render(); renderFiles(); $('#view').scrollTop = 0; document.body.classList.remove('nav'); }
+function open(id) {
+  cur = id; const d = doc(); d.t = Date.now(); save();
+  $('#src').value = d.text; render(); renderFiles(); paintHl();
+  restorePos(d); document.body.classList.remove('nav');
+  if (set.marp && /^true$/i.test(frontMatter(d.text)[2].marp || '')) present();
+}
+
+// ---- reading position ----
+const jump = (el, y) => { el.style.scrollBehavior = 'auto'; el.scrollTop = y; el.style.scrollBehavior = ''; };
+function restorePos(d) {
+  const p = prog[docKey(d)], v = $('#view');
+  jump(v, 0); jump(edBox(), 0);
+  if (!p || p.f < 0.01 || p.f > 0.995) return;
+  // By source line, so the place is right even though diagrams and pictures arrive later and move things.
+  const go = () => jump(v, viewYForLine(p.l));
+  requestAnimationFrame(() => { go(); const y = v.scrollTop; setTimeout(() => { if (doc() === d && Math.abs(v.scrollTop - y) < 3) go(); }, 900); });
+}
+let progT;
+function onViewScroll() {
+  const v = $('#view'), max = v.scrollHeight - v.clientHeight, f = max > 4 ? Math.min(1, v.scrollTop / max) : 0;
+  $('#prog').firstElementChild.style.width = (f * 100).toFixed(1) + '%';
+  $('#top').hidden = !(mode !== 'edit' && v.scrollTop > 700);
+  clearTimeout(progT); progT = setTimeout(saveProg, 300);
+}
+function saveProg() {
+  const d = doc(), v = $('#view'), max = v.scrollHeight - v.clientHeight; if (!d || mode === 'edit' || max < 4) return;
+  prog = store.get('prog', {});  // other windows save here too
+  prog[docKey(d)] = { f: +Math.min(1, v.scrollTop / max).toFixed(3), l: +lineForViewY(v.scrollTop).toFixed(2) };
+  const ks = Object.keys(prog); if (ks.length > 300) delete prog[ks[0]];
+  store.set('prog', prog);
+}
+addEventListener('pagehide', saveProg);
+$('#view').addEventListener('scroll', onViewScroll, { passive: true });
+$('#top').onclick = () => $('#view').scrollTo({ top: 0 });
+
+// ---- editor colouring ----
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(~~[^~\n]+?~~)|(\*[^*\s][^*\n]*?\*|\b_[^_\n]+?_\b)|(!?\[[^\]\n]*\]\([^)\n]*\)|\[\^[^\]\s]+\]|https?:\/\/[^\s<>)]+)|(<\/?[a-zA-Z][^>\n]*>)/g;
+function hlInline(s) {
+  let o = '', p = 0, m; INLINE.lastIndex = 0;
+  while ((m = INLINE.exec(s))) {
+    o += esc(s.slice(p, m.index)) + `<span class="x-${m[1] ? 'c' : m[2] ? 'b' : m[3] ? 's' : m[4] ? 'i' : m[5] ? 'a' : 't'}">${esc(m[0])}</span>`;
+    p = m.index + m[0].length; if (!m[0].length) INLINE.lastIndex++;
+  }
+  return o + esc(s.slice(p));
+}
+function hlLines(v) {
+  const lines = v.split('\n'), out = []; let fence = null, fm = frontMatter(v)[3];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]; let h, m;
+    if (i < fm) h = `<span class="x-m">${esc(l)}</span>`;
+    else if (fence) { h = `<span class="x-c">${esc(l)}</span>`; m = l.match(/^\s*(`{3,}|~{3,})\s*$/); if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null; }
+    else if ((m = l.match(/^\s*(`{3,}|~{3,})/))) { fence = m[1]; h = `<span class="x-c">${esc(l)}</span>`; }
+    else if (/^#{1,6}(\s|$)/.test(l)) h = `<span class="x-h">${hlInline(l)}</span>`;
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) h = `<span class="x-m">${esc(l)}</span>`;
+    else if ((m = l.match(/^(\s*(?:>\s?)+|\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/))) h = `<span class="x-k">${esc(m[1])}</span>` + hlInline(l.slice(m[1].length));
+    else h = hlInline(l);
+    out.push('<div>' + (h || '<br>') + '</div>');
+  }
+  return out.join('');
+}
+let hlBig = false, hlQ = 0;
+function paintHl() {
+  const v = $('#src').value, box = $('#edscroll');
+  hlBig = v.length > 400000;   // very long files: a plain text box, which stays quick
+  box.classList.toggle('nohl', hlBig); box.classList.toggle('nums', !!set.nums && !hlBig);
+  if (hlBig) { $('#hl').textContent = ''; return; }
+  if (mode === 'read') return;  // painted when the editor is next shown
+  $('#hl').innerHTML = set.hl ? hlLines(v) : v.split('\n').map(l => '<div>' + (esc(l) || '<br>') + '</div>').join('');
+  if (find.on && mode === 'edit') runFind(true);
+}
+const paintSoon = () => { cancelAnimationFrame(hlQ); hlQ = requestAnimationFrame(paintHl); };
+
+// ---- keeping the editor and the page at the same place ----
+const edBox = () => hlBig ? $('#src') : $('#edscroll');
+function edTopLine() {
+  const w = edBox(), y = w.scrollTop + 22, ls = $('#hl').children;  // 22: the padding above the first line
+  if (hlBig || !ls.length) return w.scrollTop / Math.max(1, w.scrollHeight) * bodyLines;
+  let lo = 0, hi = ls.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ls[m].offsetTop <= y) lo = m; else hi = m - 1; }
+  return lo + Math.max(0, Math.min(1, (y - ls[lo].offsetTop) / Math.max(1, ls[lo].offsetHeight)));
+}
+function edToLine(L) {
+  const w = edBox(), ls = $('#hl').children;
+  if (hlBig || !ls.length) return jump(w, L / Math.max(1, bodyLines) * w.scrollHeight);
+  const i = Math.max(0, Math.min(ls.length - 1, Math.floor(L)));
+  jump(w, ls[i].offsetTop + (L - i) * ls[i].offsetHeight - 22);
+}
+function anchorTops() {
+  const v = $('#view'), base = v.getBoundingClientRect().top - v.scrollTop;
+  return anch.filter(a => a.offsetParent).map(a => [+a.dataset.l, a.getBoundingClientRect().top - base]);
+}
+function viewYForLine(L) {
+  const v = $('#view'), a = anchorTops(); if (!a.length) return L / Math.max(1, bodyLines) * v.scrollHeight;
+  a.unshift([0, 0]); a.push([Math.max(bodyLines, a[a.length - 1][0] + 1), v.scrollHeight - v.clientHeight * .3]);
+  let i = 0; while (i < a.length - 2 && a[i + 1][0] <= L) i++;
+  const [l0, y0] = a[i], [l1, y1] = a[i + 1];
+  return y0 + (y1 - y0) * Math.max(0, Math.min(1, (L - l0) / Math.max(1, l1 - l0)));
+}
+function lineForViewY(y) {
+  const v = $('#view'), a = anchorTops(); if (!a.length) return y / Math.max(1, v.scrollHeight) * bodyLines;
+  a.unshift([0, 0]); a.push([Math.max(bodyLines, a[a.length - 1][0] + 1), v.scrollHeight - v.clientHeight * .3]);
+  let i = 0; while (i < a.length - 2 && a[i + 1][1] <= y) i++;
+  const [l0, y0] = a[i], [l1, y1] = a[i + 1];
+  return l0 + (l1 - l0) * Math.max(0, Math.min(1, (y - y0) / Math.max(1, y1 - y0)));
+}
+let syncing = false;
+function syncView() {
+  if (mode !== 'split' || syncing) return;
+  const w = edBox(), v = $('#view'); syncing = true;
+  jump(v, w.scrollTop <= 2 ? 0 : w.scrollTop >= w.scrollHeight - w.clientHeight - 2 ? v.scrollHeight : viewYForLine(edTopLine()));
+  requestAnimationFrame(() => syncing = false);
+}
+$('#edscroll').addEventListener('scroll', syncView, { passive: true });
+$('#src').addEventListener('scroll', syncView, { passive: true });
 
 function setMode(m) {
+  const from = mode, v = $('#view');
+  const L = from === m ? null : from === 'read' ? (v.scrollTop < 4 ? 0 : lineForViewY(v.scrollTop)) : (edBox().scrollTop < 4 ? 0 : edTopLine());
   mode = m; store.set('mode', m);
-  $('#stage').className = 'stage ' + m;
+  $('#stage').className = 'stage ' + m + (set.side === 'left' ? ' pl' : '');
   document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  if (m !== 'read') $('#src').focus();
+  if (m !== 'read') { paintHl(); $('#src').focus({ preventScroll: true }); }
+  if (L != null) { if (m !== 'read') edToLine(L); if (m !== 'edit') { fitPre(); jump(v, L ? viewYForLine(L) : 0); } }
+  if (find.on) runFind(true);
+  onViewScroll();
 }
-function setSize() { $('#doc').style.setProperty('--fs', fs + 'px'); $('#doc').style.setProperty('--w', wide ? '68rem' : '50rem'); $('#wide').classList.toggle('on', wide); store.set('fs', fs); store.set('wide', wide); }
+const WIDTHS = { narrow: '40rem', comfortable: '50rem', wide: '68rem', full: 'none' };
+const FONTS = { serif: 'Spectral,Georgia,serif', sans: 'Inter,system-ui,sans-serif', mono: 'var(--mono)' };
+function setSize() {
+  const d = $('#doc').style;
+  d.setProperty('--fs', fs + 'px'); d.setProperty('--w', WIDTHS[rd.width] || WIDTHS.comfortable); d.setProperty('--lh', rd.lh); d.setProperty('--ff', FONTS[rd.font] || FONTS.serif);
+  $('#doc').classList.toggle('wrap', !!rd.wrap);
+  store.set('fs', fs); store.set('rd', rd);
+  $$('#aa [data-r]').forEach(r => {
+    const k = r.dataset.r;
+    if (k === 'fs') r.querySelector('output').textContent = fs + ' px';
+    else if (k === 'lh') r.querySelector('output').textContent = (+rd.lh).toFixed(1);
+    else r.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(k === 'wrap' ? +!!rd.wrap : rd[k])));
+  });
+  fitPre();
+}
+$('#aa').onclick = e => {
+  const b = e.target.closest('button'), r = b && b.closest('[data-r]'); if (!r) return; const k = r.dataset.r;
+  if (k === 'fs') fs = Math.min(28, Math.max(13, fs + +b.dataset.d));
+  else if (k === 'lh') rd.lh = Math.min(2.2, Math.max(1.2, +(+rd.lh + .1 * b.dataset.d).toFixed(1)));
+  else if (k === 'wrap') rd.wrap = b.dataset.v === '1';
+  else rd[k] = b.dataset.v;
+  setSize();
+};
 
 async function addFiles(fileList) {
   const arr = [...fileList]; let first = null;
@@ -348,10 +760,476 @@ async function addFiles(fileList) {
   save();
   if (first) open(first.id); else { render(); renderFiles(); }
 }
+// A document that didn't come from a file: pasted markdown or a web address.
+function openText(name, text, where) {
+  if (NATIVE) return post({ type: 'newWith', name, text });
+  const d = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, path: where, text };
+  docs.push(d); open(d.id);
+}
+
+// ---- menus ----
+let popFor = null;
+function closePop() { $('#pop').hidden = true; $('#aa').hidden = true; popFor = null; }
+function place(p, at) {
+  p.hidden = false;
+  const r = at.getBoundingClientRect ? at.getBoundingClientRect() : { left: at.x, right: at.x, bottom: at.y, top: at.y };
+  const w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(innerWidth - w - 8, at.getBoundingClientRect ? r.right - w : r.left)) + 'px';
+  p.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+}
+function menu(at, items) {
+  if (popFor === at) return closePop();
+  closePop(); const p = $('#pop'); p.innerHTML = '';
+  for (const it of items) {
+    if (it === '-') { p.appendChild(document.createElement('hr')); continue; }
+    const b = document.createElement('button'); b.setAttribute('role', 'menuitem');
+    b.innerHTML = `<span>${esc(it[0])}</span>` + (it[1] ? `<small>${esc(it[1])}</small>` : '');
+    b.onclick = () => { closePop(); it[2](); }; p.appendChild(b);
+  }
+  place(p, at); popFor = at; p.querySelector('button')?.focus({ preventScroll: true });
+}
+const K = (k, shift) => MAC ? (shift ? '⇧' : '') + '⌘' + k : 'Ctrl+' + (shift ? 'Shift+' : '') + k;
+$('#copyB').onclick = () => menu($('#copyB'), [
+  ['Rich text', 'for Docs, Word, Mail', copyRich], ['Markdown', 'the source', copyMd], ['HTML', 'as code', copyHtml] ]);
+$('#expB').onclick = () => menu($('#expB'), [
+  ['PDF…', K('P'), () => doPrint('pdf')], ['Print…', '', () => doPrint('print')], '-',
+  ['Word document (.rtf)…', '', exportRtf], ['Web page (.html)…', '', exportHtml], ['Markdown (.md)…', '', exportMd] ]);
+$('#moreB').onclick = () => menu($('#moreB'), [
+  ['Find…', K('F'), () => cmd('find')], ['Zen mode', K('F', 1), () => cmd('zen')], ['Present as slides', '', () => cmd('present')], '-',
+  ['Open a web address…', '', () => openDlg('url')], ['Paste markdown…', K('V', 1), () => openDlg('paste')], '-',
+  ['Settings…', K(','), () => cmd('settings')], ['Markdown guide', '', showGuide] ]);
+$('#aaB').onclick = () => { if (popFor === $('#aaB')) return closePop(); closePop(); place($('#aa'), $('#aaB')); popFor = $('#aaB'); };
+$('#themeB').onclick = () => cmd('theme');
+addEventListener('pointerdown', e => { if (popFor && !e.target.closest('.pop') && !popFor.contains?.(e.target)) closePop(); }, true);
+// Right-click on selected text: copy it, or look it up.
+$('#doc').addEventListener('contextmenu', e => {
+  const s = String(getSelection()).trim(); if (!s || s.length > 2000) return;
+  e.preventDefault(); const q = encodeURIComponent(s), go = u => () => NATIVE ? post({ type: 'url', url: u }) : window.open(u, '_blank', 'noopener');
+  popFor = null; menu({ x: e.clientX, y: e.clientY }, [
+    ['Copy', '', () => copyText(s)], '-',
+    ['Search Google', '', go('https://www.google.com/search?q=' + q)], ['Look up on Wikipedia', '', go('https://en.wikipedia.org/w/index.php?search=' + q)], '-',
+    ['Ask Claude', '', go('https://claude.ai/new?q=' + q)], ['Ask ChatGPT', '', go('https://chatgpt.com/?q=' + q)], ['Ask Perplexity', '', go('https://www.perplexity.ai/search?q=' + q)] ]);
+});
+
+// ---- copy and export ----
+const HLC = { keyword: '#0b3d91', 'selector-tag': '#0b3d91', built_in: '#0b3d91', string: '#1a6b2f', attr: '#1a6b2f', 'template-tag': '#1a6b2f', number: '#9a4a00', literal: '#9a4a00', symbol: '#9a4a00',
+  comment: '#666666', quote: '#666666', title: '#6a1b9a', section: '#6a1b9a', name: '#6a1b9a', type: '#8c1d40', class: '#8c1d40', variable: '#8c1d40' };
+const hlColor = el => { for (const c of el.classList) { const k = c.replace(/^hljs-/, '').replace(/_$/, ''); if (c.startsWith('hljs-') && HLC[k]) return HLC[k]; } };
+const blobUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+async function imgData(src) { const r = await Promise.race([fetch(src), wait(6000).then(() => { throw 0; })]); if (!r.ok) throw 0; return blobUrl(await r.blob()); }
+// A diagram as a PNG, for places that can't take SVG. Some browsers refuse to read back a drawing that
+// contains HTML labels; then the caller falls back to the diagram's source.
+function svgPng(svg) {
+  return new Promise((ok, no) => {
+    const c = svg.cloneNode(true), vb = svg.viewBox && svg.viewBox.baseVal, r = svg.getBoundingClientRect();
+    const w = Math.ceil(r.width || (vb && vb.width) || 600), h = Math.ceil(r.height || (vb && vb.height) || 400);
+    c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.style.maxWidth = '';
+    const img = new Image();
+    img.onload = () => { try { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); ok({ url: cv.toDataURL('image/png'), w, h }); } catch (e) { no(e); } };
+    img.onerror = no;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  });
+}
+// Diagrams on screen write their labels as HTML inside the drawing, and a drawing like that can't be turned
+// into a picture in every browser (the Mac app's among them). For copies and exports the diagram is drawn
+// again with plain text labels, in light colours and a font every computer has.
+async function plainSvg(src) {
+  let m;
+  try {
+    m = await loadMermaid();
+    m.initialize({ ...mmConfig(), theme: 'neutral', fontFamily: 'Helvetica, Arial, sans-serif', htmlLabels: false, flowchart: { htmlLabels: false }, class: { htmlLabels: false } });
+    const { svg } = await m.render('mmx' + (++mmN), src);
+    const d = document.createElement('div'); d.innerHTML = svg; return d.querySelector('svg');
+  } catch { return null; }
+  finally { if (m) m.initialize({ ...mmConfig(), htmlLabels: true, flowchart: { htmlLabels: true }, class: { htmlLabels: true } }); }
+}
+// A copy of the rendered page with the screen-only parts taken out. Pictures are folded into the copy
+// where they can be read, so it stands on its own.
+async function cleanDoc(o) {
+  const src = $('#doc'), c = src.cloneNode(true);
+  c.querySelectorAll('.cp,.fns a[href^="#fnref"]').forEach(e => e.remove());
+  c.querySelectorAll('mark.sr').forEach(m => m.replaceWith(m.textContent));
+  c.querySelectorAll('[data-l]').forEach(e => e.removeAttribute('data-l'));
+  c.querySelectorAll('pre.plain').forEach(p => { p.removeAttribute('style'); p.firstElementChild && p.firstElementChild.removeAttribute('style'); });
+  c.querySelectorAll('.math').forEach(m => {
+    const tex = m.dataset.tex || m.textContent, block = m.tagName === 'DIV' || !!m.dataset.d;
+    if (o.math === 'mathml' && window.katex) { try { m.innerHTML = katex.renderToString(tex, { displayMode: block, throwOnError: false, output: 'mathml' }); return; } catch {} }
+    const e = document.createElement(block ? 'p' : 'span'); e.className = 'tex'; e.textContent = block ? tex : '$' + tex + '$'; m.replaceWith(e);
+  });
+  const live = [...src.querySelectorAll('.mm')], copy = [...c.querySelectorAll('.mm')];
+  for (let i = 0; i < copy.length; i++) {
+    let svg = live[i] && live[i].querySelector('svg'); if (o.svg === 'keep' && svg) continue;
+    if (svg && (svg.querySelector('foreignObject') || isDark())) svg = await plainSvg(copy[i].dataset.src) || svg;
+    let done = false;
+    if (svg) try { const p = await svgPng(svg); const im = document.createElement('img'); im.src = p.url; im.width = p.w; im.height = p.h; im.alt = 'Diagram'; const w = document.createElement('p'); w.appendChild(im); copy[i].replaceWith(w); done = true; } catch {}
+    if (!done) { const pre = document.createElement('pre'), code = document.createElement('code'); code.textContent = copy[i].dataset.src || copy[i].textContent; pre.appendChild(code); copy[i].replaceWith(pre); }
+  }
+  const li = [...src.querySelectorAll('img')], ci = [...c.querySelectorAll('img')].filter(i => i.alt !== 'Diagram' || !i.src.startsWith('data:'));
+  for (let i = 0; i < ci.length; i++) {
+    const im = ci[i], l = li[i]; im.classList.remove('zoom'); if (!im.className) im.removeAttribute('class');
+    if (l && l.naturalWidth) { im.dataset.w = l.naturalWidth; im.dataset.h = l.naturalHeight; }
+    if (!im.src.startsWith('data:')) try { im.src = await imgData(im.src); } catch {}
+  }
+  return c;
+}
+// Destinations such as Google Docs and Word keep only styles written on the element itself.
+function inlineStyles(c) {
+  const st = (sel, css) => c.querySelectorAll(sel).forEach(e => e.setAttribute('style', css + (e.getAttribute('style') ? ';' + e.getAttribute('style') : '')));
+  const mono = 'font-family:Menlo,Consolas,"Courier New",monospace';
+  c.querySelectorAll('.fm').forEach(f => { const p = document.createElement('p'); p.setAttribute('style', 'color:#666;font-size:10pt'); p.innerHTML = [...f.querySelectorAll('b')].map(b => `<b>${esc(b.textContent)}:</b> ${esc(b.nextElementSibling ? b.nextElementSibling.textContent : '')}`).join('<br>'); f.replaceWith(p); });
+  c.querySelectorAll('input[type=checkbox]').forEach(i => i.replaceWith(i.checked ? '☑ ' : '☐ '));
+  c.querySelectorAll('.tw').forEach(w => w.replaceWith(...w.childNodes));
+  c.querySelectorAll('pre code span').forEach(s => { const col = hlColor(s); if (col) s.setAttribute('style', 'color:' + col + (s.classList.contains('hljs-comment') ? ';font-style:italic' : '')); s.removeAttribute('class'); });
+  c.querySelectorAll('.al').forEach(a => { const col = a.style.getPropertyValue('--c') || '#666'; a.setAttribute('style', `border-left:4px solid ${col};margin:12pt 0;padding:4pt 12pt;background:#f7f7f7`); const t = a.querySelector('.at'); if (t) t.setAttribute('style', `color:${col};font-weight:bold;margin:0 0 2pt`); });
+  st('blockquote:not(.al)', 'border-left:3px solid #999;margin:12pt 0;padding:0 12pt;color:#555;font-style:italic');
+  st('h1', 'font-size:24pt;font-weight:bold;margin:18pt 0 8pt'); st('h2', 'font-size:18pt;font-weight:bold;margin:16pt 0 6pt'); st('h3', 'font-size:14pt;font-weight:bold;margin:14pt 0 4pt'); st('h4,h5,h6', 'font-size:12pt;font-weight:bold;margin:12pt 0 4pt');
+  st('pre', mono + ';font-size:10pt;background:#f6f6f6;border:1px solid #ddd;padding:8pt 10pt;white-space:pre-wrap');
+  st(':not(pre)>code', mono + ';font-size:.9em;background:#f3f3f3'); st('pre code', mono);
+  st('.tex', mono + ';font-size:.9em'); st('kbd', mono + ';font-size:.85em;border:1px solid #ccc;padding:0 3pt');
+  st('table', 'border-collapse:collapse;margin:10pt 0'); st('th', 'border:1px solid #bbb;padding:4pt 8pt;background:#f0f0f0;font-weight:bold'); st('td', 'border:1px solid #bbb;padding:4pt 8pt;vertical-align:top');
+  c.querySelectorAll('th[align],td[align]').forEach(e => e.style.textAlign = e.getAttribute('align'));
+  st('a', 'color:#1155cc'); st('hr', 'border:0;border-top:1px solid #ccc;margin:16pt 0'); st('mark', 'background:#fff2a8');
+  st('img', 'max-width:100%'); st('.fns', 'font-size:10pt;color:#555;border-top:1px solid #ccc;margin-top:20pt');
+  c.querySelectorAll('[class]').forEach(e => e.removeAttribute('class')); c.querySelectorAll('[id]').forEach(e => { if (!/^fn/.test(e.id) && !/^H\d$/.test(e.tagName)) e.removeAttribute('id'); });
+  c.querySelectorAll('[data-tex],[data-src],[data-w],[data-h],[data-d]').forEach(e => ['tex', 'src', 'w', 'h', 'd'].forEach(k => delete e.dataset[k]));
+  return c;
+}
+
+// The page as RTF, which Word, Pages, TextEdit and LibreOffice all open and paste.
+function toRtf(root) {
+  const cols = ['#111111', '#666666', '#1155cc', '#f4f4f4', '#bbbbbb', ...new Set(Object.values(HLC))];
+  const cf = hex => cols.indexOf(hex) + 1;
+  const u = s => { let o = ''; for (const ch of s) { const c = ch.codePointAt(0);
+    if (ch === '\\' || ch === '{' || ch === '}') o += '\\' + ch; else if (ch === '\n') o += '\\line '; else if (ch === '\t') o += '\\tab ';
+    else if (c < 128) o += ch; else if (c < 0x10000) o += '\\u' + (c > 32767 ? c - 65536 : c) + '?';
+    else { const v = c - 0x10000; o += '\\u' + (0xD800 + (v >> 10) - 65536) + '?\\u' + (0xDC00 + (v & 1023) - 65536) + '?'; } } return o; };
+  const sp = s => s.replace(/\s+/g, ' ');
+  function pict(im) {
+    const m = /^data:image\/(png|jpe?g);base64,(.+)$/.exec(im.getAttribute('src') || ''); if (!m || m[2].length > 4e6) return u('[' + (im.alt || 'image') + ']');
+    const bin = atob(m[2]); let hex = ''; for (let i = 0; i < bin.length; i++) hex += (bin.charCodeAt(i) + 256).toString(16).slice(1);
+    let w = +(im.dataset.w || im.getAttribute('width') || 400), h = +(im.dataset.h || im.getAttribute('height') || 300);
+    let gw = w * 15, gh = h * 15; if (gw > 9000) { gh = Math.round(gh * 9000 / gw); gw = 9000; }
+    return `{\\pict\\${m[1] === 'png' ? 'pngblip' : 'jpegblip'}\\picw${w}\\pich${h}\\picwgoal${gw}\\pichgoal${gh} ${hex}}`;
+  }
+  const BLOCK = /^(P|DIV|UL|OL|PRE|TABLE|BLOCKQUOTE|H[1-6]|HR|SECTION|DETAILS|SUMMARY|ARTICLE|FIGURE)$/;
+  function one(c, pre) {
+    if (c.nodeType === 3) return u(pre ? c.nodeValue : sp(c.nodeValue));
+    if (c.nodeType !== 1) return '';
+    const t = c.tagName;
+    if (t === 'BR') return '\\line '; if (t === 'IMG') return pict(c); if (t === 'INPUT') return u(c.checked ? '☑ ' : '☐ ');
+    if (BLOCK.test(t)) return inl(c, pre) + ' ';
+    const x = inl(c, pre);
+    if (t === 'STRONG' || t === 'B' || t === 'TH') return `{\\b ${x}}`;
+    if (t === 'EM' || t === 'I') return `{\\i ${x}}`;
+    if (t === 'DEL' || t === 'S') return `{\\strike ${x}}`;
+    if (t === 'CODE' && !pre || t === 'KBD' || c.classList.contains('tex')) return `{\\f1\\fs${t === 'CODE' ? 19 : 20} ${x}}`;
+    if (t === 'SUP') return `{\\super ${x}}`; if (t === 'SUB') return `{\\sub ${x}}`;
+    if (t === 'MARK') return `{\\highlight7 ${x}}`;
+    if (t === 'A') { const h = c.getAttribute('href') || ''; return /^(https?:|mailto:)/.test(h) ? `{\\field{\\*\\fldinst{HYPERLINK "${h.replace(/[\\"{}]/g, encodeURIComponent)}"}}{\\fldrslt{\\ul\\cf${cf('#1155cc')} ${x}}}}` : x; }
+    if (t === 'SPAN') { const col = hlColor(c); return col ? `{\\cf${cf(col)} ${x}}` : x; }
+    return x;
+  }
+  const inl = (n, pre) => [...n.childNodes].map(c => one(c, pre)).join('');
+  const P = (body, c, o = {}) => `\\pard${c.x || ''}\\li${c.li || 0}\\fi${o.fi || 0}\\sb${o.sb || 0}\\sa${o.sa == null ? 160 : o.sa}\\sl276\\slmult1${o.x || ''} \\f0\\fs${o.fs || 22}\\cf${c.it ? 2 : 1} ${c.it ? `{\\i ${body}}` : body}\\par\n`;
+  function list(l, c) {
+    let o = '', n = +(l.getAttribute('start') || 1); const li = (c.li || 0) + 500, cc = { ...c, li };
+    for (const it of l.children) {
+      if (it.tagName !== 'LI') continue;
+      const box = it.querySelector(':scope>input[type=checkbox],:scope>p>input[type=checkbox]');
+      const mark = box ? '' : (l.tagName === 'OL' ? (n++) + '.' : '\\bullet') + '\\tab ';
+      let first = true, run = '';
+      const emit = body => { o += P((first ? mark : '') + body, cc, { fi: first && mark ? -300 : 0, sa: 60, x: `\\tx${li}` }); first = false; };
+      for (const ch of it.childNodes) {
+        const t = ch.nodeType === 1 ? ch.tagName : '';
+        if (t === 'UL' || t === 'OL') { if (run.trim() || first) emit(run); run = ''; o += list(ch, cc); }
+        else if (t === 'P') { if (run.trim()) emit(run); run = ''; emit(inl(ch)); }
+        else if (t === 'PRE' || t === 'BLOCKQUOTE' || t === 'TABLE' || t === 'DIV') { if (run.trim() || first) emit(run); run = ''; const w = document.createElement('div'); w.appendChild(ch.cloneNode(true)); o += blocks(w, cc); }
+        else run += one(ch);
+      }
+      if (run.trim() || first) emit(run);
+    }
+    return o;
+  }
+  function table(t) {
+    const rows = [...t.rows]; if (!rows.length) return '';
+    const n = Math.max(...rows.map(r => r.cells.length)), w = Math.floor(9200 / n), bd = s => `\\clbrdr${s}\\brdrs\\brdrw10\\brdrcf${cf('#bbbbbb')}`; let o = '';
+    for (const r of rows) {
+      const head = r.cells[0] && r.cells[0].tagName === 'TH';
+      o += '\\trowd\\trgaph100\\trleft0'; for (let i = 1; i <= n; i++) o += bd('t') + bd('l') + bd('b') + bd('r') + (head ? `\\clcbpat${cf('#f4f4f4')}` : '') + `\\cellx${w * i}`;
+      o += '\n';
+      for (let i = 0; i < n; i++) { const c = r.cells[i], al = c && (c.getAttribute('align') || c.style.textAlign); o += `\\pard\\intbl${al === 'center' ? '\\qc' : al === 'right' ? '\\qr' : ''}\\sb40\\sa40 \\f0\\fs20\\cf1 ${c ? (c.tagName === 'TH' ? `{\\b ${inl(c)}}` : inl(c)) : ''}\\cell\n`; }
+      o += '\\row\n';
+    }
+    return o + '\\pard\\sa160 \\fs8 \\par\n';
+  }
+  function blocks(n, c) {
+    let o = '', run = ''; const flush = () => { if (run.trim()) o += P(run, c); run = ''; };
+    for (const ch of n.childNodes) {
+      if (ch.nodeType === 3) { run += u(sp(ch.nodeValue)); continue; }
+      if (ch.nodeType !== 1) continue; const t = ch.tagName;
+      if (/^H[1-6]$/.test(t)) { flush(); o += P(`{\\b ${inl(ch)}}`, { ...c, it: false }, { fs: [40, 32, 28, 24, 22, 22][t[1] - 1], sb: 280, sa: 120, x: '\\keepn' }); }
+      else if (t === 'P') { flush(); const al = ch.classList.contains('at'); o += P(al ? `{\\b ${inl(ch)}}` : inl(ch), c, al ? { sa: 40 } : {}); }
+      else if (t === 'UL' || t === 'OL') { flush(); o += list(ch, c); o += '\\pard\\sa100 \\fs4 \\par\n'; }
+      else if (t === 'BLOCKQUOTE') { flush(); o += blocks(ch, { ...c, li: (c.li || 0) + 400, x: (c.x || '') + `\\brdrl\\brdrs\\brdrw30\\brsp200\\brdrcf${cf('#bbbbbb')}`, it: !ch.classList.contains('al') }); }
+      else if (t === 'PRE') { flush(); o += `\\pard\\li${(c.li || 0) + 140}\\ri140\\sb120\\sa200\\cbpat${cf('#f4f4f4')} \\f1\\fs18\\cf1 ${inl(ch.querySelector('code') || ch, true).replace(/\\line $/, '')}\\par\n`; }
+      else if (t === 'TABLE') { flush(); o += table(ch); }
+      else if (t === 'HR') { flush(); o += `\\pard\\brdrb\\brdrs\\brdrw10\\brsp20\\brdrcf${cf('#bbbbbb')}\\sa200 \\fs8 \\par\n`; }
+      else if (t === 'SUMMARY') { flush(); o += P(`{\\b ${inl(ch)}}`, c); }
+      else if (ch.classList.contains('fm')) { flush(); o += P([...ch.querySelectorAll('b')].map(b => `{\\b ${u(b.textContent)}:} ${u(b.nextElementSibling ? b.nextElementSibling.textContent : '')}`).join('\\line '), { ...c, it: false }, { fs: 18 }); }
+      else if (t === 'DIV' || t === 'SECTION' || t === 'DETAILS' || t === 'ARTICLE' || t === 'FIGURE') { flush(); if (ch.classList.contains('fns')) o += `\\pard\\brdrb\\brdrs\\brdrw10\\brsp20\\brdrcf${cf('#bbbbbb')}\\sb300\\sa200 \\fs8 \\par\n`; o += blocks(ch, c); }
+      else run += one(ch);
+    }
+    flush(); return o;
+  }
+  const rgb = h => `\\red${parseInt(h.slice(1, 3), 16)}\\green${parseInt(h.slice(3, 5), 16)}\\blue${parseInt(h.slice(5, 7), 16)};`;
+  return '{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1{\\fonttbl{\\f0\\froman\\fcharset0 Georgia;}{\\f1\\fmodern\\fcharset0 Courier New;}}\n{\\colortbl;' + cols.map(rgb).join('') + '}\n' +
+    '\\paperw11906\\paperh16838\\margl1300\\margr1300\\margt1300\\margb1300\\widowctrl\n' + blocks(root, {}) + '}';
+}
+
+function download(name, text, type) {
+  if (NATIVE) return post({ type: 'export', name, text });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function copyMd() { copyText(doc().text).then(() => toast('Copied as markdown'), () => toast('Copying was blocked')); }
+async function copyHtml() { const c = inlineStyles(await cleanDoc({})); copyText(c.innerHTML).then(() => toast('Copied as HTML'), () => toast('Copying was blocked')); }
+async function copyRich() {
+  const c = await cleanDoc({}), rtf = toRtf(c), html = '<meta charset="utf-8">' + inlineStyles(c).innerHTML, text = doc().text;
+  if (NATIVE) { post({ type: 'copyRich', html, rtf, text }); return toast('Copied as rich text'); }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    toast('Copied as rich text');
+  } catch {
+    // Older browsers: select a hidden copy of the page and use the ordinary copy command.
+    const box = document.createElement('div'); box.contentEditable = 'true'; box.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;color:#111'; box.innerHTML = html; document.body.appendChild(box);
+    const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const ok = document.execCommand('copy'); s.removeAllRanges(); box.remove(); toast(ok ? 'Copied as rich text' : 'Copying was blocked');
+  }
+}
+async function exportRtf() { download(baseName(doc()) + '.rtf', toRtf(await cleanDoc({})), 'application/rtf'); }
+function exportMd() { download(baseName(doc()) + '.md', doc().text, 'text/markdown'); }
+async function exportHtml() {
+  if ($('#doc .math')) await loadKatex().catch(() => {});
+  const c = await cleanDoc({ math: 'mathml', svg: 'keep' });
+  c.querySelectorAll('[data-tex],[data-src],[data-w],[data-h]').forEach(e => ['tex', 'src', 'w', 'h'].forEach(k => delete e.dataset[k]));
+  // The page's own styles for the document, with the light colours, so the file looks like the Read view.
+  let css = ''; for (const r of document.styleSheets[0] ? [...$('style').sheet.cssRules] : []) { const s = r.selectorText || ''; if (r.type === 1 && (s === ':root' || /^\.doc|^\.hljs|^mark/.test(s)) && !/\.slide|\.zoom|\.cp|\.sr/.test(s)) css += r.cssText + '\n'; }
+  const page = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(baseName(doc()))}</title>\n<style>\nbody{margin:0;background:var(--bg);color:var(--ink)}\n.katex-mathml,math{font-size:1.1em}\n${css}.doc{padding-bottom:80px}\n</style>\n</head>\n<body>\n<article class="doc">\n${c.innerHTML}\n</article>\n</body>\n</html>\n`;
+  download(baseName(doc()) + '.html', page, 'text/html');
+}
+// Printing and PDF use the page's print styles. A dark page is switched to light first, so diagrams print dark on white.
+async function doPrint(kind) {
+  if (printing) return; const dark = isDark();
+  printing = true; applyTheme(); if (deckOn) leaveDeck();
+  await wait(dark && $('#doc .mm') ? 900 : 60);
+  const done = () => { if (!printing) return; printing = false; applyTheme(); };
+  if (NATIVE && (kind === 'pdf' || !WIN)) { finishPrint = done; post({ type: kind, name: baseName(doc()) + '.pdf' }); setTimeout(done, 120000); }
+  else { addEventListener('afterprint', done, { once: true }); window.print(); setTimeout(done, 1500); }
+}
+let finishPrint = null;
+
+// ---- find ----
+const find = { on: false, hits: [], i: -1 };
+function clearMarks() { const ps = new Set(); $$('mark.sr').forEach(m => { ps.add(m.parentNode); m.replaceWith(document.createTextNode(m.textContent)); }); ps.forEach(p => p && p.normalize()); }
+function runFind(keep) {
+  clearMarks(); find.hits = [];
+  const q = $('#findQ').value, root = mode === 'edit' ? $('#hl') : $('#doc');
+  if (find.on && q) {
+    const lq = q.toLowerCase(), nodes = [];
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest('.cp,.math,svg,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    while (w.nextNode()) nodes.push(w.currentNode);
+    for (const n of nodes) {
+      const t = n.nodeValue, lt = t.toLowerCase(); let i = lt.indexOf(lq); if (i < 0 || lt.length !== t.length) continue;
+      const frag = document.createDocumentFragment(); let p = 0;
+      while (i >= 0) { frag.append(t.slice(p, i)); const m = document.createElement('mark'); m.className = 'sr'; m.textContent = t.slice(i, i + q.length); frag.append(m); find.hits.push(m); p = i + q.length; i = lt.indexOf(lq, p); }
+      frag.append(t.slice(p)); n.replaceWith(frag);
+      if (find.hits.length > 4000) break;
+    }
+  }
+  if (!find.hits.length) find.i = -1;
+  else if (keep && find.i >= 0) find.i = Math.min(find.i, find.hits.length - 1);
+  else { const box = (mode === 'edit' ? edBox() : $('#view')).getBoundingClientRect().top; find.i = Math.max(0, find.hits.findIndex(h => h.getBoundingClientRect().top >= box)); }
+  showHit(!keep);
+}
+function showHit(scroll) {
+  find.hits.forEach((h, i) => h.classList.toggle('cur', i === find.i));
+  $('#findN').textContent = $('#findQ').value ? (find.hits.length ? `${find.i + 1} of ${find.hits.length}` : 'No matches') : '';
+  if (scroll && find.hits[find.i]) find.hits[find.i].scrollIntoView({ block: 'center', behavior: 'auto' });
+}
+function stepFind(d) { if (!find.on) return openFind(); if (!find.hits.length) return; find.i = (find.i + d + find.hits.length) % find.hits.length; showHit(true); }
+function openFind() {
+  find.on = true; $('#find').hidden = false; const q = $('#findQ'), s = String(getSelection()).trim();
+  if (s && s.length < 80 && !s.includes('\n')) q.value = s;
+  q.focus(); q.select(); runFind();
+}
+function closeFind() { if (!find.on) return false; find.on = false; $('#find').hidden = true; clearMarks(); find.hits = []; if (mode !== 'read') $('#src').focus({ preventScroll: true }); return true; }
+$('#findQ').oninput = () => runFind();
+$('#findQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); } };
+$('#find').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; b.dataset.f === 'close' ? closeFind() : stepFind(b.dataset.f === 'prev' ? -1 : 1); };
+
+// ---- pictures ----
+let lbList = [], lbI = 0;
+function showLb(i) { lbI = (i + lbList.length) % lbList.length; const im = lbList[lbI]; $('#lb img').src = im.currentSrc || im.src; $('#lb img').alt = im.alt; $('#lb').classList.add('on'); $$('#lb .p,#lb .n').forEach(b => b.style.display = lbList.length > 1 ? '' : 'none'); }
+const closeLb = () => { const on = $('#lb').classList.contains('on'); $('#lb').classList.remove('on'); return on; };
+$('#lb').onclick = e => { if (e.target.closest('.p')) showLb(lbI - 1); else if (e.target.closest('.n')) showLb(lbI + 1); else if (e.target.tagName !== 'IMG') closeLb(); };
+
+// ---- slides: the document cut at its dividing lines ----
+let deckOn = false, deck = [], deckI = 0;
+function present() {
+  const d = doc(); if (!d) return;
+  deck = []; let s = '';
+  marked.setOptions({ breaks: !!set.breaks });
+  for (const t of marked.lexer(frontMatter(d.text)[1])) { if (t.type === 'hr') { deck.push(s); s = ''; } else s += t.raw; }
+  deck.push(s); deck = deck.map(x => x.trim()).filter(Boolean);
+  if (!deck.length) return;
+  if (deck.length === 1) toast('Put --- between sections to make slides');
+  deckOn = true; $('#deck').classList.add('on'); closePop(); showSlide(0);
+}
+function showSlide(i) {
+  deckI = Math.max(0, Math.min(deck.length - 1, i));
+  const el = $('#slide'); el.innerHTML = DOMPurify.sanitize(mdHtml(deck[deckI]), { ADD_ATTR: ['target'] }); decorate(el, doc(), true);
+  el.style.setProperty('--ff', FONTS[rd.font] || FONTS.serif); el.parentNode.scrollTop = 0;
+  $('#slideN').textContent = `${deckI + 1} / ${deck.length}`;
+}
+function leaveDeck() { if (!deckOn) return false; deckOn = false; $('#deck').classList.remove('on'); $('#slide').innerHTML = ''; return true; }
+$('#deck').onclick = e => { const b = e.target.closest('[data-s]'); if (b) b.dataset.s === 'x' ? leaveDeck() : showSlide(deckI + +b.dataset.s); };
+
+// ---- the Open window: recent files, pinned folders, Claude plans, a web address, pasted markdown ----
+let openTab = 'recent';
+const ago = t => { const m = (Date.now() - t) / 60000; return !t ? '' : m < 1 ? 'Just now' : m < 60 ? Math.round(m) + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+const pct = k => { const f = prog[k] && prog[k].f; return f > 0.02 ? Math.round(f * 100) + '% read' : ''; };
+const tidy = p => WIN ? p.slice(1).replace(/\//g, '\\') : p.replace(/^\/Users\/[^/]+/, '~');
+const itemRow = (attr, name, sub, right) => `<li><button class="it" ${attr}><span>${esc(name)}</span><small>${esc(sub)}</small><em>${esc(right)}</em></button></li>`;
+function toRawUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'github.com' && /^\/[^/]+\/[^/]+\/blob\//.test(u.pathname)) return 'https://raw.githubusercontent.com/' + u.pathname.slice(1).replace(/^([^/]+\/[^/]+)\/blob\//, '$1/');
+    if (u.hostname === 'gist.github.com') { const p = u.pathname.split('/').filter(Boolean); if (p.length >= 2) return `https://gist.githubusercontent.com/${p[0]}/${p[1]}/raw`; }
+    if (u.hostname === 'gitlab.com' && u.pathname.includes('/-/blob/')) return 'https://gitlab.com' + u.pathname.replace('/-/blob/', '/-/raw/');
+    if (u.hostname === 'bitbucket.org' && u.pathname.includes('/src/')) return 'https://bitbucket.org' + u.pathname.replace('/src/', '/raw/');
+  } catch {}
+  return url;
+}
+function urlName(url) { try { const u = new URL(url), s = u.pathname.split('/').filter(Boolean), l = decodeURIComponent(s[s.length - 1] || ''); return /\.(md|markdown|mdown|mkd|txt)$/i.test(l) ? l : (l || u.hostname) + '.md'; } catch { return 'Web page.md'; } }
+// Text copied out of an API response or a log often arrives as one line with \n written out. Put the line breaks back.
+const looksEscaped = t => { t = t.trim(); return /^".*"$/s.test(t) || (t.includes('\\n') && !t.includes('\n')) || ((t.match(/\\n|\\t|\\"/g) || []).length > 3 && (t.match(/\\n/g) || []).length > (t.match(/\n/g) || []).length); };
+function unescapeText(t) {
+  t = t.trim(); if (/^".*"$/s.test(t) || /^'.*'$/s.test(t)) t = t.slice(1, -1);
+  try { const p = JSON.parse('"' + t.replace(/\r?\n/g, '\\n') + '"'); if (typeof p === 'string') return p.includes('\\n') && !p.includes('\n') ? unescapeText(p) : p; } catch {}
+  return t.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+}
+async function fetchUrl(url) {
+  const raw = toRawUrl(url);
+  if (NATIVE) return ask({ type: 'fetch', url: raw });
+  try {
+    const r = await fetch(raw); if (!r.ok) return { ok: false, status: r.status };
+    return { ok: true, text: await r.text(), mime: r.headers.get('content-type') || '' };
+  } catch (e) { return { ok: false, error: 'The address could not be reached, or it does not allow other pages to read it.' }; }
+}
+async function listDir(path) { const r = await ask({ type: 'listDir', path }); return r && r.files ? r : { path, files: [], exists: false }; }
+function dirBlock(r, title, unpin) {
+  return `<div class="fold"><span title="${esc(r.path)}">${esc(title)}</span>${unpin ? `<button data-unpin="${esc(unpin)}">Unpin</button>` : ''}</div>` +
+    (r.files.length ? '<ul class="list">' + r.files.map(f => { const i = f.lastIndexOf('/'), abs = r.path + '/' + f; return itemRow(`data-path="${esc(abs)}"`, f.slice(i + 1), i < 0 ? '' : f.slice(0, i), pct(abs)); }).join('') + '</ul>' : `<p class="hint">${r.exists === false ? 'This folder is no longer there.' : 'No markdown files.'}</p>`);
+}
+async function drawOpen() {
+  const b = $('#openBody'), tab = openTab;
+  $$('#openTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  if (tab === 'recent') {
+    const rows = NATIVE ? recent.map(r => itemRow(`data-path="${esc(r.path)}"`, r.name, tidy(r.path.slice(0, r.path.lastIndexOf('/'))), [pct(r.path), ago(r.t)].filter(Boolean).join(' · ')))
+      : [...docs].sort((a, c) => (c.t || 0) - (a.t || 0)).map(d => itemRow(`data-id="${esc(d.id)}"`, d.name, d.path || 'Opened file', [pct(d.id), ago(d.t)].filter(Boolean).join(' · ')));
+    b.innerHTML = `<div class="rowb"><button class="btn" data-act="browse">Browse files…</button><button class="btn web" data-act="folder">Open folder…</button><button class="btn" data-act="new">New document</button>${NATIVE && recent.length ? '<button class="btn" data-act="clear" style="margin-left:auto">Clear</button>' : ''}</div>` +
+      (rows.length ? '<ul class="list">' + rows.join('') + '</ul>' : '<p class="hint">Files you open are listed here, with how far you read.</p>');
+  } else if (tab === 'folders') {
+    b.innerHTML = '<div class="rowb"><button class="btn" data-act="pin">Pin a folder…</button></div>' + (pins.length ? '<p class="hint">Loading…</p>' : '<p class="hint">Pin the folders you keep markdown in, and their files are one click away.</p>');
+    const rs = await Promise.all(pins.map(listDir)); if (openTab !== tab) return;
+    b.innerHTML = '<div class="rowb"><button class="btn" data-act="pin">Pin a folder…</button></div>' + (rs.length ? rs.map((r, i) => dirBlock({ ...r, path: pins[i] }, tidy(pins[i]), pins[i])).join('') : '<p class="hint">Pin the folders you keep markdown in, and their files are one click away.</p>');
+  } else if (tab === 'plans') {
+    b.innerHTML = '<p class="hint">Loading…</p>';
+    const r = await listDir('~/.claude/plans'); if (openTab !== tab) return;
+    b.innerHTML = r.files.length ? dirBlock(r, 'Claude Code plans') : '<p class="hint">No Claude Code plans found. They are kept in ~/.claude/plans.</p>';
+  } else if (tab === 'url') {
+    b.innerHTML = '<input type="url" id="urlQ" placeholder="https://github.com/user/repo/blob/main/README.md" aria-label="Web address"><div class="rowb"><button class="btn pri" data-act="fetch">Open</button><p class="err" id="urlErr"></p></div><p class="hint">Works with GitHub, Gist, GitLab and Bitbucket file pages, and any address that returns markdown text.</p>';
+    $('#urlQ').focus();
+  } else {
+    b.innerHTML = `<textarea id="pasteQ" placeholder="Paste markdown here" aria-label="Markdown to open"></textarea><div class="rowb"><button class="btn pri" data-act="render">Open (${K('Enter')})</button><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="pasteU"> Turn written-out \\n into line breaks</label></div><p class="hint">For text copied from a chat or an API response. The box is ticked for you when the text looks escaped.</p>`;
+    const q = $('#pasteQ'); q.focus(); q.oninput = () => { $('#pasteU').checked = looksEscaped(q.value); };
+  }
+}
+function openDlg(tab) { if (tab) openTab = tab; if (!NATIVE && (openTab === 'folders' || openTab === 'plans')) openTab = 'recent'; closePop(); const d = $('#openDlg'); if (!d.open) d.showModal(); drawOpen(); }
+$('#openTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { openTab = b.dataset.tab; drawOpen(); } };
+async function openAct(act) {
+  const dlg = $('#openDlg');
+  if (act === 'browse') { dlg.close(); NATIVE ? post({ type: 'openPanel' }) : $('#pickF').click(); }
+  else if (act === 'folder') { dlg.close(); $('#pickD').click(); }
+  else if (act === 'new') { dlg.close(); $('#newD').click(); }
+  else if (act === 'clear') { recent = []; store.set('recent', recent); drawOpen(); }
+  else if (act === 'pin') { const r = await ask({ type: 'pickFolder' }); if (r && r.path && !pins.includes(r.path)) { pins.push(r.path); store.set('pins', pins); } drawOpen(); }
+  else if (act === 'fetch') {
+    const url = $('#urlQ').value.trim(), err = $('#urlErr');
+    if (!/^https?:\/\/\S+$/i.test(url)) { err.textContent = 'Enter a full web address, starting with https://'; return; }
+    err.textContent = 'Fetching…';
+    const r = await fetchUrl(url); if (!$('#urlErr')) return;
+    if (!r || !r.ok) { err.textContent = r && r.status === 404 ? 'Nothing found at that address. If it is a repository file, check that the repository is public.' : r && r.status === 403 ? 'That address refused access.' : r && r.status ? `The address answered with an error (${r.status}).` : (r && r.error) || 'The address could not be reached.'; return; }
+    if (/text\/html/i.test(r.mime || '') || /^\s*<(!doctype|html)/i.test(r.text)) { err.textContent = 'That address returned a web page, not markdown. Try the link to the raw file.'; return; }
+    dlg.close(); openText(urlName(url), r.text, 'Web page');
+  }
+  else if (act === 'render') {
+    let t = $('#pasteQ').value; if (!t.trim()) return;
+    if ($('#pasteU').checked) t = unescapeText(t);
+    dlg.close(); const h = (t.match(/^#{1,3}\s+(.+)$/m) || [])[1];
+    openText((h ? h.replace(/[\\/:*?"<>|#`*_]/g, '').trim().slice(0, 60) : 'Pasted') + '.md', t, 'Pasted');
+  }
+}
+$('#openBody').onclick = e => {
+  const a = e.target.closest('[data-act]'), p = e.target.closest('[data-path]'), i = e.target.closest('[data-id]'), un = e.target.closest('[data-unpin]');
+  if (a) openAct(a.dataset.act);
+  else if (un) { pins = pins.filter(x => x !== un.dataset.unpin); store.set('pins', pins); drawOpen(); }
+  else if (p) { $('#openDlg').close(); post({ type: 'open', path: p.dataset.path }); }
+  else if (i) { $('#openDlg').close(); open(i.dataset.id); }
+};
+$('#openBody').onkeydown = e => {
+  if (e.key === 'Enter' && e.target.id === 'urlQ') { e.preventDefault(); openAct('fetch'); }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'pasteQ') { e.preventDefault(); openAct('render'); }
+};
+$$('dialog [data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+// ---- settings ----
+const SETTINGS = [
+  ['theme', 'Appearance', 'Automatic follows your computer.', { light: 'Light', dark: 'Dark', auto: 'Automatic' }],
+  ['breaks', 'Keep single line breaks', 'Start a new line wherever the text does, as chat apps do. When off, lines next to each other join into a paragraph.'],
+  ['hl', 'Colour the markdown in the editor', 'Headings, emphasis, links, lists and code.'],
+  ['nums', 'Line numbers in the editor', ''],
+  ['side', 'Preview side in Split', 'The editor takes the other half.', { right: 'Right', left: 'Left' }],
+  ['vim', 'Keyboard reading keys', 'j and k scroll, d and u move half a page, gg and G jump to the top and bottom, [ and ] step through headings, / finds.'],
+  ['marp', 'Open Marp decks as slides', 'Documents with marp: true in their front matter.'],
+];
+function drawSettings() {
+  $('#setBody').innerHTML = SETTINGS.map(([k, t, h, opts]) => `<label class="setr"><span>${t}</span>${opts ? `<select data-k="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}"${set[k] === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<input type="checkbox" data-k="${k}"${set[k] ? ' checked' : ''}>`}<small>${h}</small></label>`).join('');
+}
+$('#setBody').onchange = e => { const k = e.target.dataset.k; if (!k) return; set[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; applySettings(); };
+function applySettings() { store.set('set', set); applyTheme(); $('#stage').classList.toggle('pl', set.side === 'left'); render(); paintHl(); }
+
+// ---- commands: from the toolbar, the keyboard and the apps' menus ----
+const CMDS = {
+  find: openFind, findNext: () => stepFind(1), findPrev: () => stepFind(-1),
+  print: () => doPrint('print'), pdf: () => doPrint('pdf'),
+  zen() { const on = document.body.classList.toggle('zen'); closePop(); fitPre(); if (on) toast(`Zen mode. ${K('F', 1)} or Esc to leave.`); },
+  theme() { set.theme = { light: 'dark', dark: 'auto', auto: 'light' }[set.theme] || 'light'; store.set('set', set); applyTheme(); toast({ light: 'Light', dark: 'Dark', auto: 'Automatic: follows your computer' }[set.theme]); },
+  settings() { closePop(); drawSettings(); const d = $('#setDlg'); if (!d.open) d.showModal(); },
+  open: () => openDlg('recent'), url: () => openDlg('url'), paste: () => openDlg('paste'),
+  rich: copyRich, copyMd, copyHtml, exportHtml, exportRtf, exportMd, present,
+  source() { setMode(mode === 'edit' ? 'read' : 'edit'); },
+};
+let lastCmd = '', lastT = 0;
+// The same key can arrive from an app's menu and from the page; act on it once.
+function cmd(n) { const t = performance.now(); if (n === lastCmd && t - lastT < 300) return; lastCmd = n; lastT = t; CMDS[n] && CMDS[n](); }
+function escapeKey() {
+  if (!$('#pop').hidden || !$('#aa').hidden) { closePop(); return true; }
+  return closeLb() || leaveDeck() || closeFind() || (document.body.classList.contains('zen') ? (document.body.classList.remove('zen'), fitPre(), true) : false);
+}
 
 // events
-$('#openF').onclick = () => NATIVE ? post({ type: 'openPanel' }) : $('#pickF').click();
-$('#openD').onclick = () => $('#pickD').click();
+$('#openB').onclick = () => openDlg();
 $('#pickF').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('#pickD').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('#newD').onclick = () => { if (NATIVE) return post({ type: 'new' }); const n = docs.filter(d => d.name.startsWith('Untitled')).length; const d = { id: Date.now().toString(36), name: `Untitled${n ? ' ' + (n + 1) : ''}.md`, path: 'New', text: '# New document\n\nStart writing here.\n' }; docs.push(d); open(d.id); setMode(innerWidth > 760 ? 'split' : 'edit'); $('#src').select(); };
@@ -363,16 +1241,15 @@ $('#files').onclick = e => {
   else if (f) open(f.dataset.id);
 };
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-$('#fsz').onclick = e => { const f = e.target.closest('[data-f]'); if (!f) return; if (f.dataset.f === 'w') wide = !wide; else fs = Math.min(24, Math.max(14, fs + +f.dataset.f)); setSize(); };
-$('#copy').onclick = () => copyText(doc().text).then(() => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); }, () => $('#copy').textContent = 'Blocked');
 $('#menu').onclick = () => document.body.classList.toggle('nav');
 $('#view').onclick = e => document.body.classList.remove('nav');
 let t;
-$('#src').oninput = () => { doc().text = $('#src').value; post({ type: 'change', text: doc().text }); clearTimeout(t); t = setTimeout(() => { save(); render(); }, 150); };
+$('#src').oninput = () => { doc().text = $('#src').value; post({ type: 'change', text: doc().text }); paintSoon(); clearTimeout(t); t = setTimeout(() => { save(); render(); }, 150); };
 $('#src').onkeydown = e => {
   if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); return; }
-  const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
-  if (m && (k === 'b' || k === 'i' || k === 'k')) { e.preventDefault(); fmt(k === 'k' ? 'a' : k); }
+  const m = MAC ? e.metaKey : e.ctrlKey, k = e.key.toLowerCase();
+  if (m && !e.shiftKey && (k === 'b' || k === 'i' || k === 'k')) { e.preventDefault(); fmt(k === 'k' ? 'a' : k); }
+  if (m && e.shiftKey && k === 'x') { e.preventDefault(); fmt('s'); }
   if (e.key === 'Enter' && !m) { // continue lists
     const s = $('#src'), v = s.value, ls = v.lastIndexOf('\n', s.selectionStart - 1) + 1, line = v.slice(ls, s.selectionStart);
     const lm = line.match(/^(\s*)([-*+] \[[ x]\] |[-*+] |(\d+)\. |> )/);
@@ -384,9 +1261,16 @@ $('#src').onkeydown = e => {
 };
 function fmt(t) {
   const s = $('#src'), a = s.selectionStart, b = s.selectionEnd, v = s.value, sel = v.slice(a, b);
-  const wrap = (l, r, ph) => { const txt = sel || ph; s.focus(); s.setSelectionRange(a, b); document.execCommand('insertText', false, l + txt + r); s.setSelectionRange(a + l.length, a + l.length + txt.length); };
-  const lines = pre => { const ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', b) < 0 ? v.length : v.indexOf('\n', b); const out = v.slice(ls, le).split('\n').map((x, i) => (typeof pre === 'function' ? pre(i) : pre) + x).join('\n'); s.focus(); s.setSelectionRange(ls, le); document.execCommand('insertText', false, out); };
-  const block = txt => { s.focus(); s.setSelectionRange(a, b); document.execCommand('insertText', false, (a && v[a - 1] !== '\n' ? '\n\n' : '') + txt); };
+  const ins = (from, to, txt) => { s.focus(); s.setSelectionRange(from, to); document.execCommand('insertText', false, txt); };
+  // Bold, italic, strikethrough and code come off again when the selection already has them.
+  const wrap = (l, r, ph) => {
+    const n = l.length, lone = (x, at) => l !== '*' || (x[at - 1] !== '*' && x[at + 1] !== '*');
+    if (l === r && sel.length > 2 * n && sel.startsWith(l) && sel.endsWith(r) && lone(sel, 0)) { ins(a, b, sel.slice(n, -n)); s.setSelectionRange(a, b - 2 * n); return; }
+    if (l === r && v.slice(a - n, a) === l && v.slice(b, b + n) === r && lone(v, a - n) && lone(v, b)) { ins(a - n, b + n, sel); s.setSelectionRange(a - n, b - n); return; }
+    const txt = sel || ph; ins(a, b, l + txt + r); s.setSelectionRange(a + n, a + n + txt.length);
+  };
+  const lines = pre => { const ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', b) < 0 ? v.length : v.indexOf('\n', b); ins(ls, le, v.slice(ls, le).split('\n').map((x, i) => (typeof pre === 'function' ? pre(i) : pre) + x).join('\n')); };
+  const block = txt => ins(a, b, (a && v[a - 1] !== '\n' ? '\n\n' : '') + txt);
   ({ b: () => wrap('**', '**', 'bold'), i: () => wrap('*', '*', 'italic'), s: () => wrap('~~', '~~', 'text'), c: () => wrap('`', '`', 'code'),
      a: () => { wrap('[', '](https://)', 'link text'); const e = s.selectionEnd + 2; s.setSelectionRange(e, e + 8); },
      h: () => lines('## '), ul: () => lines('- '), ol: () => lines(i => (i + 1) + '. '), task: () => lines('- [ ] '), q: () => lines('> '),
@@ -400,10 +1284,9 @@ function showGuide() {
   if (g) g.text = SAMPLE; else { g = { id: 'welcome', name: 'Markdown guide.md', path: 'Guide', text: SAMPLE }; docs.unshift(g); }
   open('welcome');
 }
-let syncing = false;
-$('#src').onscroll = () => { if (mode !== 'split' || syncing) return; const s = $('#src'), v = $('#view'); syncing = true; v.style.scrollBehavior = 'auto'; v.scrollTop = s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight) * (v.scrollHeight - v.clientHeight); v.style.scrollBehavior = ''; requestAnimationFrame(() => syncing = false); };
 $('#toc').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.id)?.scrollIntoView(); };
 $('#doc').onclick = e => {
+  const im = e.target.closest('img.zoom'); if (im && !e.target.closest('a')) { lbList = $$('#doc img.zoom').filter(i => i.naturalWidth); const i = lbList.indexOf(im); if (i >= 0) showLb(i); return; }
   const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href');
   if (h.startsWith('#')) { e.preventDefault(); const s = decodeURIComponent(h.slice(1)); (document.getElementById(s) || [...$('#doc').querySelectorAll('[id]')].find(x => x.id === slug(s, new Set())))?.scrollIntoView(); return; }
   if (/^[a-z]+:/i.test(h)) { if (NATIVE) { e.preventDefault(); post({ type: 'url', url: h }); } return; }
@@ -413,11 +1296,49 @@ $('#doc').onclick = e => {
   const hit = docs.find(x => (x.path ? x.path + '/' + x.name : x.name) === target) || docs.find(x => x.name === target.split('/').pop());
   if (hit) { open(hit.id); if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView(), 50); }
 };
+let lastKey = '';
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase(), m = e.metaKey || e.ctrlKey; if (!m) return;
-  if (k === 'o') { e.preventDefault(); NATIVE ? post({ type: 'openPanel' }) : $('#pickF').click(); }
-  if (k === 'e') { e.preventDefault(); setMode(mode === 'read' ? 'edit' : 'read'); }
-  if (k === '\\') { e.preventDefault(); setMode(mode === 'split' ? 'read' : 'split'); }
+  const k = e.key.toLowerCase(), m = MAC ? e.metaKey : e.ctrlKey, sh = e.shiftKey;
+  if (e.key === 'Escape') { if (!document.querySelector('dialog[open]') && escapeKey()) e.preventDefault(); return; }
+  if (document.querySelector('dialog[open]')) return;
+  if (deckOn && !m) {
+    if (['arrowright', 'arrowdown', 'pagedown', ' ', 'enter'].includes(k)) { e.preventDefault(); showSlide(deckI + 1); }
+    else if (['arrowleft', 'arrowup', 'pageup', 'backspace'].includes(k)) { e.preventDefault(); showSlide(deckI - 1); }
+    else if (k === 'home') showSlide(0); else if (k === 'end') showSlide(deck.length - 1);
+    return;
+  }
+  if ($('#lb').classList.contains('on') && !m) { if (k === 'arrowright') showLb(lbI + 1); else if (k === 'arrowleft') showLb(lbI - 1); return; }
+  if (m) {
+    const go = n => { e.preventDefault(); cmd(n); };
+    if (k === 'o' && !sh) { e.preventDefault(); NATIVE ? post({ type: 'openPanel' }) : openDlg('recent'); }
+    else if (k === 'o') go('open');
+    else if (k === 'e' && !sh) { e.preventDefault(); setMode(mode === 'read' ? 'edit' : 'read'); }
+    else if (k === '\\') { e.preventDefault(); setMode(mode === 'split' ? 'read' : 'split'); }
+    else if (k === 'u' && !sh) go('source');
+    else if (k === 'f' && sh) go('zen');
+    else if (k === 'f') go('find');
+    else if (k === 'g') go(sh ? 'findPrev' : 'findNext');
+    else if (k === 'p' && !sh) go('print');
+    else if (k === 'v' && sh) go('paste');
+    else if (k === 'c' && sh) go('rich');
+    else if (k === ',') go('settings');
+    return;
+  }
+  // Reading keys, when nothing is being typed.
+  const tgt = e.target;
+  if (!set.vim || e.altKey || e.ctrlKey || e.metaKey || mode === 'edit' || (tgt.closest && tgt.closest('input,textarea,select,[contenteditable]'))) { lastKey = ''; return; }
+  const v = $('#view'), by = y => v.scrollBy({ top: y, behavior: 'instant' });
+  if (e.key === 'j') by(70); else if (e.key === 'k') by(-70);
+  else if (e.key === 'd') by(v.clientHeight / 2); else if (e.key === 'u') by(-v.clientHeight / 2);
+  else if (e.key === 'G') jump(v, v.scrollHeight);
+  else if (e.key === 'g') { if (lastKey === 'g') { jump(v, 0); lastKey = ''; return; } }
+  else if (e.key === '/') { e.preventDefault(); cmd('find'); }
+  else if (e.key === '[' || e.key === ']') {
+    const top = v.getBoundingClientRect().top, hs = $$('#doc h1,#doc h2,#doc h3,#doc h4,#doc h5,#doc h6');
+    const h = e.key === ']' ? hs.find(x => x.getBoundingClientRect().top - top > 24) : hs.reverse().find(x => x.getBoundingClientRect().top - top < -4);
+    if (h) jump(v, v.scrollTop + h.getBoundingClientRect().top - top - 12); else if (e.key === '[') jump(v, 0);
+  }
+  lastKey = e.key;
 });
 let dc = 0;
 if (!NATIVE) {
@@ -429,7 +1350,8 @@ addEventListener('drop', e => { e.preventDefault(); dc = 0; document.body.classL
 new MutationObserver(() => mmN && render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 if (!docs.find(d => d.id === cur)) cur = docs[0]?.id;
-setSize(); setMode(mode); $('#src').value = doc()?.text || ''; render(); renderFiles();
+applyTheme(); setSize(); setMode(mode); $('#src').value = doc()?.text || ''; render(); renderFiles(); paintHl();
+if (doc()) restorePos(doc());
 if (NATIVE) {
   window.mdrNative = {
     load(p) {
@@ -438,14 +1360,20 @@ if (NATIVE) {
       docs = [d]; cur = 'n'; nfiles = p.files || []; ndir = p.dir || ''; nrel = p.rel || '';
       const keep = $('#view').scrollTop;
       if ($('#src').value !== d.text) $('#src').value = d.text;
-      render(); renderFiles();
-      if (p.reload) $('#view').scrollTop = keep;
-      $('.foot').textContent = !ndir ? `Not saved yet. Press ${WIN ? 'Ctrl+S' : '⌘S'} to save.` : WIN ? ndir.slice(1).replace(/\//g, '\\') : ndir.replace(/^\/Users\/[^/]+/, '~');
+      render(); renderFiles(); paintHl();
+      if (p.reload) $('#view').scrollTop = keep; else restorePos(d);
+      $('.foot').textContent = !ndir ? `Not saved yet. Press ${WIN ? 'Ctrl+S' : '⌘S'} to save.` : tidy(ndir);
       if (!d.text.trim() && !p.path && mode === 'read') setMode('split');
+      if (p.path) { recent = [{ path: p.path, name: p.name, t: Date.now() }, ...store.get('recent', []).filter(r => r.path !== p.path)].slice(0, 30); store.set('recent', recent); }
+      if (!p.reload && set.marp && /^true$/i.test(frontMatter(d.text)[2].marp || '')) present();
     },
     mode: setMode,
-    size(n) { if (n === 'w') wide = !wide; else if (n === 0) fs = 18; else fs = Math.min(24, Math.max(14, fs + n)); setSize(); },
-    toggleFiles() { document.documentElement.classList.toggle('nofiles'); }
+    size(n) { if (n === 'w') rd.width = rd.width === 'wide' ? 'comfortable' : 'wide'; else if (n === 0) fs = 18; else fs = Math.min(28, Math.max(13, fs + n)); setSize(); },
+    toggleFiles() { document.documentElement.classList.toggle('nofiles'); },
+    cmd,
+    reply(id, r) { const f = asks.get(id); asks.delete(id); f && f(r); },
+    printed() { finishPrint && finishPrint(); finishPrint = null; },
+    toast
   };
   post({ type: 'ready' });
 }
