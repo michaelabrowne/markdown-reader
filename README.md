@@ -2,12 +2,38 @@
 
 A Mac and Windows app for reading and editing markdown files, with a clean black-on-white page.
 
-- Open `.md` files from Finder (Open With, or drag onto the Dock icon), with ⌘O, or from the file list of the current folder.
-- Three views: Read (⌘1), Split (⌘2) and Edit (⌘3). Edits save straight to the file, the way TextEdit does. File > Revert To Saved goes back.
-- Tables, GitHub callouts, code highlighting, task lists, front matter, Mermaid diagrams, and box-drawing diagrams that stay aligned.
+**Reading**
+
+- Tables, GitHub callouts, code highlighting, task lists, front matter, footnotes, maths (KaTeX), Mermaid diagrams, and box-drawing diagrams that stay aligned.
+- Light, dark or automatic appearance.
+- Reading preferences (**Aa**): serif, sans or fixed-width text, its size, line spacing, page width, and whether long code lines wrap.
 - An outline of the headings beside the page, which follows you as you scroll.
+- Find (⌘F) with every match marked and counted.
+- Zen mode (⇧⌘F): the page and nothing else.
+- Keyboard reading keys: `j` `k` `d` `u` `gg` `G` `[` `]` `/`.
+- Click a picture to see it large. Right-click selected text to search for it or ask an assistant about it.
+- Each document opens where you stopped reading.
+- Present a document as slides, cut at its dividing lines.
+
+**Editing**
+
+- Three views: Read (⌘1), Split (⌘2) and Edit (⌘3). Edits save straight to the file, the way TextEdit does. File > Revert To Saved goes back.
+- The source is coloured as you type, with optional line numbers.
+- Formatting buttons and shortcuts (⌘B, ⌘I, ⇧⌘X, ⌘K) that come off again when pressed twice; lists that carry on by themselves.
+- The editor and the page stay at the same line when you change view, and in Split the page follows the editor.
+
+**Opening**
+
+- Open `.md` files from Finder (Open With, or drag onto the Dock icon), with ⌘O, or from the file list of the current folder.
+- **Open…** (⇧⌘O): recent files with how far you read, pinned folders, Claude Code plans (`~/.claude/plans`), a web address (GitHub, Gist, GitLab and Bitbucket links work as they are), or pasted markdown (⇧⌘V), including text with `\n` written out.
 - If another app changes the file, the page reloads.
-- A built-in markdown guide with editor tips: Help > Markdown Reader Guide, or the **?** button in the toolbar.
+
+**Copying and exporting**
+
+- Copy as rich text (⇧⌘C) for Word, Pages, Mail, Google Docs and Notion; as markdown; or as HTML.
+- Export as PDF, a Word document (RTF), a self-contained web page, or markdown. Print with ⌘P.
+
+A built-in markdown guide covers all of it: Help > Markdown Reader Guide, or the **?** button in the toolbar.
 
 Everything is bundled, so the app works offline.
 
@@ -46,6 +72,8 @@ ditto "dist/Markdown Reader.app" "/Applications/Markdown Reader.app"
 
 Run that again after each rebuild.
 
+Every push to `main` is also built on GitHub: open the [Mac build](https://github.com/michaelabrowne/markdown-reader/actions/workflows/mac.yml) runs, choose the latest, and download **MarkdownReader-mac** under Artifacts.
+
 The app is signed ad hoc (not with a developer certificate), so a copy built on one Mac and opened on another is blocked by Gatekeeper the first time. Right-click the app, choose Open, and confirm. An app you build yourself on the same Mac opens normally.
 
 To open every `.md` file with it: in Finder, select a `.md` file, choose File > Get Info, set **Open with** to Markdown Reader, and click **Change All**.
@@ -83,7 +111,7 @@ The app is written to `dist\windows\Markdown Reader`, with a zip and (with Inno 
 
 | Path | What it is |
 |---|---|
-| `web/index.html` | The page: rendering, editor, toolbar, outline. It also works on its own in a browser, using CDN copies of its libraries. |
+| `web/index.html` | The page: rendering, editor, toolbar, outline, find, copying and exporting. It also works on its own in a browser, using CDN copies of its libraries. |
 | `web/guide.md` | The built-in guide. `tools/embed-guide.py` copies it into the page at build time. |
 | `mac/main.swift` | The Mac app: an AppKit document app that shows the page in a WKWebView and handles opening, saving, tabs, menus and file changes. |
 | `mac/Info.plist` | App details and the markdown file types it opens. |
@@ -96,6 +124,7 @@ The app is written to `dist\windows\Markdown Reader`, with a zip and (with Inno 
 | `win/installer.iss` | The Inno Setup installer. |
 | `win/selftest/` | A document the GitHub build opens in the finished Windows app, to check the page draws tables, images and diagrams. |
 | `.github/workflows/windows.yml` | Builds and tests the Windows app on GitHub. |
+| `.github/workflows/mac.yml` | Builds the Mac app on GitHub. |
 | `course/index.html` | The Learn Markdown course, published with GitHub Pages. |
 
 To change the guide, edit `web/guide.md` and rebuild. To try the page in a browser, open `web/index.html` directly or serve the folder:
@@ -106,4 +135,4 @@ python3 -m http.server --directory web 8000
 
 ## Libraries
 
-[marked](https://marked.js.org) for markdown, [DOMPurify](https://github.com/cure53/DOMPurify) to keep HTML in documents safe, [highlight.js](https://highlightjs.org) for code, [Mermaid](https://mermaid.js.org) for diagrams, and the Spectral and Inter fonts from [Fontsource](https://fontsource.org).
+[marked](https://marked.js.org) for markdown, [DOMPurify](https://github.com/cure53/DOMPurify) to keep HTML in documents safe, [highlight.js](https://highlightjs.org) for code, [Mermaid](https://mermaid.js.org) for diagrams, [KaTeX](https://katex.org) for maths, and the Spectral and Inter fonts from [Fontsource](https://fontsource.org).

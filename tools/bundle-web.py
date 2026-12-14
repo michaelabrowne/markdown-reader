@@ -16,11 +16,17 @@ for f in ['spectral/files/spectral-latin-' + w for w in ['400-normal', '400-ital
          ['inter/files/inter-latin-' + w for w in ['400-normal', '500-normal', '600-normal']]:
     shutil.copy(nm / '@fontsource' / (f + '.woff2'), out / 'fonts')
 shutil.copy(root / 'web/fonts.css', out / 'fonts.css')
+# KaTeX (maths): its stylesheet looks for its fonts in fonts/ beside it
+for f in ['katex.min.js', 'katex.min.css']:
+    shutil.copy(nm / 'katex/dist' / f, out / 'lib')
+(out / 'lib/fonts').mkdir(exist_ok=True)
+for f in (nm / 'katex/dist/fonts').glob('*.woff2'):
+    shutil.copy(f, out / 'lib/fonts')
 
 s = (root / 'web/index.html').read_text(encoding='utf-8')
 s = re.sub(r'<link rel="preconnect"[^>]*>\n?', '', s)
 s = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>', '<link rel="stylesheet" href="fonts.css">', s)
-s = re.sub(r'https://cdnjs\.cloudflare\.com/ajax/libs/[^/]+/[^/]+/([\w.-]+\.js)', r'lib/\1', s)
+s = re.sub(r'https://cdnjs\.cloudflare\.com/ajax/libs/[^/]+/[^/]+/([\w.-]+\.(?:js|css))', r'lib/\1', s)
 assert 'cdnjs' not in s and 'googleapis' not in s, 'a remote URL is left in the page'
 (out / 'index.html').write_text(s, encoding='utf-8')
 print('Bundled the page into', out)

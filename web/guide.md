@@ -106,7 +106,7 @@ Plain addresses like https://commonmark.org become links on their own.
 ![A diagram of the player](img/player.png)
 ```
 
-Paths are relative to the markdown file, so keep pictures in a folder beside it. In the Mac app they appear as soon as the file is open; in the browser version, use **Open folder** so the pictures come along.
+Paths are relative to the markdown file, so keep pictures in a folder beside it. In the Mac and Windows apps they appear as soon as the file is open; in the browser version, use **Open folder** so the pictures come along.
 
 ## Quotes and callouts
 
@@ -268,7 +268,45 @@ Hidden text, which can use **markdown** too.
 
 </details>
 
-Scripts, forms and styles in HTML are removed for safety. Footnotes (`[^1]`) are not supported.
+Scripts, forms and styles in HTML are removed for safety.
+
+## Maths
+
+Formulas are written in LaTeX between dollar signs: one `$` on each side inside a sentence, two for a formula on its own line.
+
+```markdown
+The area of a circle is $A = \pi r^2$.
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+The area of a circle is $A = \pi r^2$.
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+`\( ... \)` and `\[ ... \]` work too, which is how chat assistants often write formulas. A price such as $5 is left alone: the dollars only count as maths when there is no space just inside them.
+
+## Footnotes
+
+```markdown
+Markdown was first released in 2004.[^1]
+
+[^1]: By John Gruber, with Aaron Swartz.
+```
+
+Markdown was first released in 2004.[^1]
+
+[^1]: By John Gruber, with Aaron Swartz.
+
+The notes are numbered in the order they are used and collected at the end of the page, each with a link back to its place.
+
+## Slides
+
+**⋯ > Present as slides** shows the document one section at a time, cut at each dividing line (`---`). The arrow keys and Space move between slides, and Esc leaves. A document with `marp: true` in its front matter opens as slides straight away.
 
 ---
 
@@ -282,7 +320,9 @@ Scripts, forms and styles in HTML are removed for safety. Footnotes (`[^1]`) are
 | Split | ⌘2 | Writing with a live preview; the preview scrolls with the source |
 | Edit | ⌘3 | Writing with the whole window |
 
-⌘1 to ⌘3 work in the Mac app. In both versions, ⌘E switches between Read and Edit, and ⌘\ turns Split on and off.
+⌘1 to ⌘3 work in the Mac and Windows apps. Everywhere, ⌘E or ⌘U switches between Read and Edit, and ⌘\ turns Split on and off. The editor and the page stay at the same place when you change view, and in Split the page follows the line you are on.
+
+The source is coloured as you type (headings, emphasis, links, lists and code). **⋯ > Settings** turns that off, adds line numbers, and moves the preview to the left.
 
 ### The toolbar
 
@@ -291,9 +331,9 @@ The buttons above the source work on whatever you have selected. With nothing se
 | Button | Shortcut | What it does |
 |---|---|---|
 | **H** | | Makes the line a `##` heading |
-| **B** | ⌘B | Bold |
-| *I* | ⌘I | Italic |
-| ~~S~~ | | Strikethrough |
+| **B** | ⌘B | Bold; press it again to take the bold off |
+| *I* | ⌘I | Italic, the same way |
+| ~~S~~ | ⇧⌘X | Strikethrough, the same way |
 | • | | Bulleted list, one item per selected line |
 | 1. | | Numbered list, one item per selected line |
 | ☐ | | Task list |
@@ -316,8 +356,50 @@ The buttons above the source work on whatever you have selected. With nothing se
 ### Reading
 
 - **On this page** on the right lists the headings and follows you as you scroll. Click one to jump there.
-- **A− and A+** change the text size (⌘− and ⌘+ in the Mac app, where ⌘0 resets it). **↔** widens the page for wide tables.
-- **Copy** copies the whole document as markdown.
+- **Aa** opens the reading preferences: serif, sans or fixed-width text, its size (⌘− and ⌘+ in the apps, where ⌘0 resets it), the line spacing, the page width, and whether long code lines scroll or wrap.
+- **The half-moon button** switches between light, dark and automatic, which follows your computer.
+- **Find** (⌘F, or `/`) marks every match and shows how many there are. Return goes to the next one, ⇧Return to the one before, Esc closes it. It searches the source in Edit view.
+- **Zen mode** (⇧⌘F) hides everything but the page. Esc brings the rest back.
+- **Click a picture** to see it large. The arrow keys move between the pictures on the page.
+- **Select some text and right-click** to copy it, search for it, or ask an assistant about it.
+- **Your place is remembered**: a document opens where you stopped reading, and the thin line under the toolbar shows how far through it you are.
+
+With the page in front (not the editor), these keys move around without the mouse. Settings turns them off.
+
+| Key | Moves |
+|---|---|
+| `j` `k` | Down and up a little |
+| `d` `u` | Down and up half a page |
+| `gg` `G` | To the top and to the bottom |
+| `[` `]` | To the heading before and the heading after |
+| `/` | Opens Find |
+
+### Opening
+
+**Open…** (⇧⌘O) gathers the ways in:
+
+- **Recent**: the files you have opened, with how far you read each one.
+- **Folders** (in the apps): pin the folders you keep markdown in, and their files are one click away.
+- **Claude plans** (in the apps): the plans Claude Code keeps in `~/.claude/plans`.
+- **Web address**: opens the markdown at a link. A GitHub, Gist, GitLab or Bitbucket file page works as it is.
+- **Paste** (⇧⌘V): renders markdown from the clipboard. Text copied from an API response, with `\n` written out instead of line breaks, is put right first.
+
+### Copying and exporting
+
+**Copy** puts the whole document on the clipboard:
+
+- **Rich text** (⇧⌘C) pastes into Word, Pages, Mail, Google Docs and Notion with its headings, tables, lists and code intact.
+- **Markdown** is the source as written.
+- **HTML** is the page as code.
+
+**Export** saves it as a file:
+
+- **PDF** (⌘P is Print, which can also save a PDF): the page as printed, black on white whatever the theme.
+- **Word document (.rtf)**: opens in Word, Pages and LibreOffice.
+- **Web page (.html)**: one file with its pictures and diagrams inside, to send or publish.
+- **Markdown (.md)**.
+
+Diagrams go into rich text and Word documents as pictures, drawn in light colours whatever the theme. Formulas go in as their LaTeX source.
 
 ### In the Mac app
 
@@ -326,6 +408,7 @@ The buttons above the source work on whatever you have selected. With nothing se
 - **Links to other files** open them in a new tab. Drop markdown files on the window or the Dock icon to open them too.
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.
+- Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too.
 
 ### In the Windows app
 
@@ -335,8 +418,10 @@ The buttons above the source work on whatever you have selected. With nothing se
 - **Links to other files** open them in a new window. Drop markdown files on the window to open them too.
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.
+- Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too. F3 finds the next match.
 
 ### In the browser version
 
-- Open files with **Open files**, **Open folder**, or by dropping them on the page.
-- Documents and edits are kept in that browser only. Use **Copy** to take your edits somewhere else.
+- Open files with **Open… > Browse files** or **Open folder**, or by dropping them on the page. Use **Open folder** when a document has pictures beside it.
+- Documents and edits are kept in that browser only. Use **Copy** or **Export** to take your edits somewhere else.
+- **PDF** opens the browser's print window: choose *Save as PDF* there.

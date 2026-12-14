@@ -18,6 +18,7 @@ namespace MarkdownReader
     {
         public string FilePath { get; private set; }
         readonly bool isGuide;
+        readonly string untitledName;   // for documents made from pasted markdown or a web address
         string text = "", savedText = "";
         bool crlf, dirty, ready;
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.White };
@@ -27,9 +28,11 @@ namespace MarkdownReader
         FileSystemWatcher watcher;
         static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
-        public DocumentForm(string path, bool guide)
+        public DocumentForm(string path, bool guide, string initialText = null, string name = null)
         {
             isGuide = guide;
+            if (initialText != null) text = savedText = initialText.Replace("\r\n", "\n");
+            if (!string.IsNullOrWhiteSpace(name)) untitledName = Path.GetFileNameWithoutExtension(name);
             Icon = App.Icon;
             StartPosition = FormStartPosition.WindowsDefaultLocation;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -94,7 +97,8 @@ namespace MarkdownReader
                 if (File.Exists(path))
                 {
                     var data = new MemoryStream(File.ReadAllBytes(path));
-                    e.Response = env.CreateWebResourceResponse(data, 200, "OK", "Content-Type: " + MimeType(path));
+                    // The second header lets the page read pictures back, to put them in copies and exports.
+                    e.Response = env.CreateWebResourceResponse(data, 200, "OK", "Content-Type: " + MimeType(path) + "\r\nAccess-Control-Allow-Origin: *");
                     return;
                 }
             }
@@ -145,6 +149,7 @@ namespace MarkdownReader
             Dictionary<string, object> m;
             try { m = json.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson); } catch (Exception) { return; }
             string Str(string k) => m.TryGetValue(k, out var v) ? v as string : null;
+            object id = m.TryGetValue("id", out var idv) ? idv : null;
             switch (Str("type"))
             {
                 case "ready":
@@ -177,7 +182,131 @@ namespace MarkdownReader
                     var c = Str("text");
                     if (!string.IsNullOrEmpty(c)) Clipboard.SetText(c);
                     break;
+                case "copyRich": CopyRich(Str("html"), Str("rtf"), Str("text")); break;
+                case "theme":
+                    web.DefaultBackgroundColor = m.TryGetValue("dark", out var dk) && dk is bool isDark && isDark ? Color.FromArgb(0x17, 0x18, 0x1b) : Color.White;
+                    break;
+                case "print": Exec("window.print()"); break;
+                case "pdf": _ = ExportPdf(Str("name")); break;
+                case "export": Export(Str("name"), Str("text")); break;
+                case "newWith": App.NewWith(Str("text") ?? "", Str("name")); break;
+                case "fetch": _ = Fetch(id, Str("url")); break;
+                case "pickFolder": PickFolder(id); break;
+                case "listDir": ListDir(id, Str("path")); break;
             }
+        }
+
+        // Answers a question the page asked (see `ask` in the page).
+        void Reply(object id, Dictionary<string, object> result)
+        {
+            if (id != null) Js("reply(" + json.Serialize(id) + ", " + json.Serialize(result) + ")");
+        }
+
+        string ExportDir => FilePath != null ? Path.GetDirectoryName(FilePath) : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+        // Rich text for Word, HTML for web apps such as Google Docs, markdown for plain text boxes.
+        void CopyRich(string html, string rtf, string plain)
+        {
+            var d = new DataObject();
+            if (!string.IsNullOrEmpty(plain)) d.SetData(DataFormats.UnicodeText, plain);
+            if (!string.IsNullOrEmpty(rtf)) d.SetData(DataFormats.Rtf, rtf);
+            if (!string.IsNullOrEmpty(html)) d.SetData(DataFormats.Html, new MemoryStream(ClipboardHtml(html)));
+            try { Clipboard.SetDataObject(d, true, 5, 100); } catch (Exception) { }
+        }
+
+        // Windows wants HTML on the clipboard as UTF-8 behind a header that says where the HTML starts and ends, in bytes.
+        static byte[] ClipboardHtml(string fragment)
+        {
+            const string head = "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
+            const string before = "<html><head><meta charset=\"utf-8\"></head><body><!--StartFragment-->", after = "<!--EndFragment--></body></html>";
+            var utf8 = new UTF8Encoding(false);
+            int h = string.Format(head, 0, 0, 0, 0).Length, b = utf8.GetByteCount(before), f = utf8.GetByteCount(fragment), a = utf8.GetByteCount(after);
+            return utf8.GetBytes(string.Format(head, h, h + b + f + a, h + b, h + b + f) + before + fragment + after);
+        }
+
+        async Task ExportPdf(string name)
+        {
+            try
+            {
+                using (var d = new SaveFileDialog { Title = "Export as PDF", Filter = "PDF document|*.pdf", FileName = string.IsNullOrEmpty(name) ? "Document.pdf" : name, InitialDirectory = ExportDir })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    var settings = web.CoreWebView2.Environment.CreatePrintSettings();
+                    settings.ShouldPrintBackgrounds = true;
+                    if (!await web.CoreWebView2.PrintToPdfAsync(d.FileName, settings))
+                        MessageBox.Show(this, "Couldn't write the PDF to\n" + d.FileName, App.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception e)
+            {
+                MessageBox.Show(this, "Couldn't make the PDF.\n\n" + e.Message, App.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally { Js("printed()"); }
+        }
+
+        // Saves text the page made (a web page, a Word document as RTF, the markdown) where the user chooses.
+        void Export(string name, string content)
+        {
+            if (content == null || string.IsNullOrEmpty(name)) return;
+            var ext = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+            var kind = ext == "rtf" ? "Word document (RTF)" : ext == "html" ? "Web page" : ext == "md" ? "Markdown file" : "File";
+            using (var d = new SaveFileDialog { Title = "Export", Filter = kind + "|*." + ext + "|All files|*.*", FileName = name, InitialDirectory = ExportDir })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try { File.WriteAllText(d.FileName, content, new UTF8Encoding(false)); }
+                catch (Exception e) { MessageBox.Show(this, "Couldn't save " + Path.GetFileName(d.FileName) + ".\n\n" + e.Message, App.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            }
+        }
+
+        async Task Fetch(object id, string url)
+        {
+            var r = new Dictionary<string, object> { ["ok"] = false };
+            try
+            {
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) r["error"] = "That is not a web address.";
+                else using (var c = new System.Net.WebClient())
+                {
+                    c.Headers[System.Net.HttpRequestHeader.UserAgent] = "MarkdownReader";
+                    c.Headers[System.Net.HttpRequestHeader.Accept] = "text/markdown, text/plain, */*";
+                    var data = await c.DownloadDataTaskAsync(u);
+                    r["status"] = 200;
+                    r["mime"] = (c.ResponseHeaders != null ? c.ResponseHeaders[System.Net.HttpResponseHeader.ContentType] : null) ?? "";
+                    if (data.Length > 5000000) r["error"] = "That file is too large to open.";
+                    else { r["ok"] = true; r["text"] = new UTF8Encoding(false).GetString(data).TrimStart('\uFEFF'); }
+                }
+            }
+            catch (System.Net.WebException e)
+            {
+                if (e.Response is System.Net.HttpWebResponse h) r["status"] = (int)h.StatusCode; else r["error"] = e.Message;
+            }
+            catch (Exception e) { r["error"] = e.Message; }
+            if (!IsDisposed) Reply(id, r);
+        }
+
+        void PickFolder(object id)
+        {
+            using (var d = new FolderBrowserDialog { Description = "Choose a folder to pin", ShowNewFolderButton = false })
+            {
+                var r = new Dictionary<string, object>();
+                if (d.ShowDialog(this) == DialogResult.OK) r["path"] = App.ToPage(d.SelectedPath.TrimEnd('\\'));
+                Reply(id, r);
+            }
+        }
+
+        // Markdown files in a pinned folder. "~" stands for the user's folder.
+        void ListDir(object id, string p)
+        {
+            var r = new Dictionary<string, object> { ["files"] = new List<string>(), ["exists"] = false };
+            try
+            {
+                if (string.IsNullOrEmpty(p)) { Reply(id, r); return; }
+                if (p.StartsWith("~")) p = App.ToPage(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) + p.Substring(1);
+                var dir = App.FromPage(p);
+                r["path"] = App.ToPage(dir.TrimEnd('\\'));
+                if (Directory.Exists(dir)) { r["exists"] = true; r["files"] = App.MarkdownFiles(dir); }
+            }
+            catch (Exception) { }
+            Reply(id, r);
         }
 
         // Sends the document to the page.
@@ -211,7 +340,7 @@ namespace MarkdownReader
 
         // ---- the file ----
 
-        string DisplayName => FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown Guide" : "Untitled";
+        string DisplayName => FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown Guide" : untitledName ?? "Untitled";
 
         void UpdateTitle() => Text = (dirty ? "*" : "") + DisplayName + " - " + App.Name;
 
@@ -290,7 +419,7 @@ namespace MarkdownReader
             {
                 Title = "Save As",
                 Filter = "Markdown files|*.md|All files|*.*",
-                FileName = FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown guide.md" : "Untitled.md",
+                FileName = FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown guide.md" : (untitledName ?? "Untitled") + ".md",
                 InitialDirectory = FilePath != null ? Path.GetDirectoryName(FilePath) : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             })
             {
@@ -348,12 +477,20 @@ namespace MarkdownReader
             Menu("&File",
                 Item("&New", App.New, Keys.Control | Keys.N),
                 Item("&Open…", () => App.OpenPanel(this), Keys.Control | Keys.O),
+                Item("Open &Quickly…", () => Js("cmd('open')"), Keys.Control | Keys.Shift | Keys.O),
+                Item("Open &Web Address…", () => Js("cmd('url')")),
+                Item("Paste &Markdown…", () => Js("cmd('paste')"), Keys.Control | Keys.Shift | Keys.V),
                 Sep(),
                 Item("&Save", () => Save(), Keys.Control | Keys.S),
                 Item("Save &As…", () => SaveAs(), Keys.Control | Keys.Shift | Keys.S),
                 Item("&Revert to Saved", Revert),
                 Sep(),
                 Item("Show in &Explorer", ShowInExplorer, Keys.Control | Keys.Shift | Keys.R),
+                Sep(),
+                Item("Export as P&DF…", () => Js("cmd('pdf')")),
+                Item("Export as Word Document (RT&F)…", () => Js("cmd('exportRtf')")),
+                Item("Export as Web Pa&ge…", () => Js("cmd('exportHtml')")),
+                Item("&Print…", () => Js("cmd('print')"), Keys.Control | Keys.P),
                 Sep(),
                 Item("&Close", Close, Keys.Control | Keys.W),
                 Item("E&xit", ExitAll));
@@ -365,7 +502,15 @@ namespace MarkdownReader
                 Item("Cu&t", () => Exec("document.execCommand('cut')"), Keys.None, "Ctrl+X"),
                 Item("&Copy", () => Exec("document.execCommand('copy')"), Keys.None, "Ctrl+C"),
                 Item("&Paste", Paste, Keys.None, "Ctrl+V"),
-                Item("Select &All", () => Exec("document.execCommand('selectAll')"), Keys.None, "Ctrl+A"));
+                Item("Select &All", () => Exec("document.execCommand('selectAll')"), Keys.None, "Ctrl+A"),
+                Sep(),
+                Item("Copy as Rich Te&xt", () => Js("cmd('rich')"), Keys.Control | Keys.Shift | Keys.C),
+                Item("Copy as &Markdown", () => Js("cmd('copyMd')")),
+                Item("Copy as &HTML", () => Js("cmd('copyHtml')")),
+                Sep(),
+                Item("&Find…", () => Js("cmd('find')"), Keys.Control | Keys.F),
+                Item("Find &Next", () => Js("cmd('findNext')"), Keys.F3),
+                Item("Find Pre&vious", () => Js("cmd('findPrev')"), Keys.Shift | Keys.F3));
             Menu("&View",
                 Item("&Read", () => Js("mode('read')"), Keys.Control | Keys.D1),
                 Item("&Split", () => Js("mode('split')"), Keys.Control | Keys.D2),
@@ -373,6 +518,10 @@ namespace MarkdownReader
                 Sep(),
                 Item("Show or Hide &File List", () => Js("toggleFiles()"), Keys.Control | Keys.Shift | Keys.L),
                 Item("&Wide Page", () => Js("size('w')")),
+                Item("&Zen Mode", () => Js("cmd('zen')"), Keys.Control | Keys.Shift | Keys.F),
+                Item("&Present as Slides", () => Js("cmd('present')")),
+                Item("&Light, Dark or Automatic", () => Js("cmd('theme')")),
+                Item("Se&ttings…", () => Js("cmd('settings')"), Keys.Control | Keys.Oemcomma, "Ctrl+,"),
                 Sep(),
                 Item("&Bigger Text", () => Js("size(1)"), Keys.Control | Keys.Oemplus, "Ctrl++"),
                 Item("S&maller Text", () => Js("size(-1)"), Keys.Control | Keys.OemMinus, "Ctrl+-"),
@@ -442,6 +591,9 @@ namespace MarkdownReader
                   diagrams: d.querySelectorAll('svg').length,
                   images: imgs.length,
                   imagesLoaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length,
+                  maths: d.querySelectorAll('.math.ok .katex').length,
+                  footnotes: d.querySelectorAll('.fns li').length,
+                  anchors: d.querySelectorAll('[data-l]').length,
                   files: document.querySelectorAll('#files [data-open]').length,
                   foot: (document.querySelector('.foot') || {}).textContent,
                   font: getComputedStyle(d).fontFamily
@@ -450,7 +602,7 @@ namespace MarkdownReader
             var r = json.Deserialize<Dictionary<string, object>>(result);
             int N(string k) => r.TryGetValue(k, out var v) && v is int i ? i : 0;
             r["title"] = Text;
-            r["ok"] = r["native"] is bool nb && nb && N("headings") > 0 && N("tables") > 0 && N("images") == N("imagesLoaded") && N("images") > 0;
+            r["ok"] = r["native"] is bool nb && nb && N("headings") > 0 && N("tables") > 0 && N("images") == N("imagesLoaded") && N("images") > 0 && N("maths") > 0 && N("footnotes") > 0 && N("anchors") > 0;
             File.WriteAllText(App.SelfTestOutput, json.Serialize(r));
             dirty = false;
             Close();
