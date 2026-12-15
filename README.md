@@ -26,6 +26,8 @@ A Mac and Windows app for reading and editing markdown files, with a clean black
 
 - Open `.md` files from Finder (Open With, or drag onto the Dock icon), with ⌘O, or from the file list of the current folder.
 - **Open…** (⇧⌘O): recent files with how far you read, pinned folders, Claude Code plans (`~/.claude/plans`), a web address (GitHub, Gist, GitLab and Bitbucket links work as they are), or pasted markdown (⇧⌘V), including text with `\n` written out.
+- Several files can be open at once, as tabs of one window. The files open when you quit come back the next time.
+- With nothing to reopen, the app starts with an empty window and a start page, not a file chooser.
 - If another app changes the file, the page reloads.
 
 **Copying and exporting**
@@ -119,7 +121,7 @@ The app is written to `dist\windows\Markdown Reader`, with a zip and (with Inno 
 | `web/fonts.css` | Points the bundled page at the bundled fonts. |
 | `tools/bundle-web.py` | Copies the page, libraries and fonts into an app, swapping the page's CDN links for the bundled copies. Both builds use it. |
 | `build.sh` | Builds the Mac app: bundles the page, draws the icon, compiles and signs. |
-| `win/Program.cs`, `win/DocumentForm.cs` | The Windows app: a WinForms window per file, showing the page in WebView2. |
+| `win/Program.cs`, `win/MainForm.cs`, `win/DocumentView.cs` | The Windows app: a WinForms window with a tab per file, each showing the page in WebView2. |
 | `win/build.ps1` | Builds the Windows app, zip and installer. |
 | `win/installer.iss` | The Inno Setup installer. |
 | `win/selftest/` | A document the GitHub build opens in the finished Windows app, to check the page draws tables, images and diagrams. |

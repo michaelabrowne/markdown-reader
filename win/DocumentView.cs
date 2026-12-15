@@ -1,4 +1,4 @@
-// One window, one markdown file, shown by the page in web/index.html.
+// One tab: a markdown file, shown by the page in web/index.html. The window and its menus are in MainForm.cs.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace MarkdownReader
 {
-    sealed class DocumentForm : Form
+    sealed class DocumentView : Panel
     {
         public string FilePath { get; private set; }
         readonly bool isGuide;
@@ -22,28 +22,18 @@ namespace MarkdownReader
         string text = "", savedText = "";
         bool crlf, dirty, ready;
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.White };
-        readonly MenuStrip menu = new MenuStrip();
         readonly Timer autosave = new Timer { Interval = 800 };
         readonly Timer diskCheck = new Timer { Interval = 300 };
         FileSystemWatcher watcher;
         static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
-        public DocumentForm(string path, bool guide, string initialText = null, string name = null)
+        public DocumentView(string path, bool guide, string initialText = null, string name = null)
         {
             isGuide = guide;
             if (initialText != null) text = savedText = initialText.Replace("\r\n", "\n");
             if (!string.IsNullOrWhiteSpace(name)) untitledName = Path.GetFileNameWithoutExtension(name);
-            Icon = App.Icon;
-            StartPosition = FormStartPosition.WindowsDefaultLocation;
-            AutoScaleMode = AutoScaleMode.Dpi;
-            Size = LogicalToDeviceUnits(new Size(1200, 800));
-            MinimumSize = LogicalToDeviceUnits(new Size(420, 360));
-            KeyPreview = true;
-
-            BuildMenu();
+            Dock = DockStyle.Fill;
             Controls.Add(web);
-            Controls.Add(menu);
-            MainMenuStrip = menu;
 
             autosave.Tick += (s, e) => { autosave.Stop(); if (dirty && FilePath != null) Save(); };
             diskCheck.Tick += (s, e) => { diskCheck.Stop(); ReloadIfChanged(); };
@@ -66,7 +56,7 @@ namespace MarkdownReader
                 MessageBox.Show(this, "Markdown Reader needs the Microsoft Edge WebView2 Runtime, which comes with Windows 10 and 11.\n" +
                                 "Get it from https://developer.microsoft.com/microsoft-edge/webview2/\n\n" + e.Message,
                                 App.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                Close();
+                App.Window?.CloseTab(this, true);
                 return;
             }
             var core = web.CoreWebView2;
@@ -83,7 +73,7 @@ namespace MarkdownReader
             core.WebMessageReceived += OnMessage;
             core.NavigationStarting += OnNavigationStarting;
             core.NewWindowRequested += (s, e) => { e.Handled = true; OpenExternal(e.Uri); };
-            if (App.SelfTestOutput != null) core.NavigationCompleted += (s, e) => _ = SelfTest();
+            if (App.SelfTestOutput != null && FilePath == App.SelfTestFile) core.NavigationCompleted += (s, e) => _ = SelfTest();
             core.Navigate("https://app.mdr/index.html");
         }
 
@@ -328,21 +318,30 @@ namespace MarkdownReader
             Js("load(" + json.Serialize(p) + ")");
         }
 
-        void Js(string call)
+        public void Js(string call)
         {
             if (web.CoreWebView2 != null) _ = web.CoreWebView2.ExecuteScriptAsync("window.mdrNative && window.mdrNative." + call);
         }
 
-        void Exec(string script)
+        public void Exec(string script)
         {
             if (web.CoreWebView2 != null) _ = web.CoreWebView2.ExecuteScriptAsync(script);
         }
 
         // ---- the file ----
 
+        // An empty window nobody has typed in: the start page.
+        public bool IsBlank => FilePath == null && !isGuide && untitledName == null && text.Length == 0;
+        public string Title => DisplayName;
+
         string DisplayName => FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown Guide" : untitledName ?? "Untitled";
 
-        void UpdateTitle() => Text = (dirty ? "*" : "") + DisplayName + " - " + App.Name;
+        public string TabTitle => (dirty ? "● " : "") + DisplayName;
+        public string WindowTitle => (dirty ? "*" : "") + DisplayName + " - " + App.Name;
+        public bool Unsaved => dirty;
+        public void FocusPage() { if (web.CoreWebView2 != null) web.Focus(); }
+
+        void UpdateTitle() => App.Window?.TitleChanged(this);
 
         void LoadFile(string path)
         {
@@ -394,7 +393,7 @@ namespace MarkdownReader
             Push(true);
         }
 
-        bool Save()
+        public bool Save()
         {
             if (FilePath == null) return SaveAs();
             try
@@ -413,7 +412,7 @@ namespace MarkdownReader
             return true;
         }
 
-        bool SaveAs()
+        public bool SaveAs()
         {
             using (var d = new SaveFileDialog
             {
@@ -427,13 +426,14 @@ namespace MarkdownReader
                 var old = FilePath;
                 FilePath = d.FileName;
                 if (!Save()) { FilePath = old; return false; }
+                App.SaveSession();
                 SetPath(d.FileName);
                 Push(true);
                 return true;
             }
         }
 
-        void Revert()
+        public void Revert()
         {
             if (FilePath == null || !File.Exists(FilePath)) { System.Media.SystemSounds.Beep.Play(); return; }
             autosave.Stop();
@@ -442,136 +442,32 @@ namespace MarkdownReader
             Push(true);
         }
 
-        protected override void OnFormClosing(FormClosingEventArgs e)
+        // Asked before the tab or the window closes: saves unsaved edits, or asks about them. False means stay open.
+        public bool CanClose()
         {
-            if (dirty && FilePath != null) { if (!Save()) e.Cancel = true; }
-            else if (dirty && text.Trim().Length > 0)
+            if (dirty && FilePath != null) return Save();
+            if (dirty && text.Trim().Length > 0)
             {
                 var r = MessageBox.Show(this, "Save changes to " + DisplayName + "?", App.Name, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                if (r == DialogResult.Cancel || (r == DialogResult.Yes && !SaveAs())) e.Cancel = true;
+                if (r == DialogResult.Cancel || (r == DialogResult.Yes && !SaveAs())) return false;
             }
-            if (!e.Cancel) { watcher?.Dispose(); autosave.Dispose(); diskCheck.Dispose(); }
-            base.OnFormClosing(e);
+            return true;
         }
 
-        // ---- menus and keys ----
+        public void Shutdown() { watcher?.Dispose(); autosave.Dispose(); diskCheck.Dispose(); }
 
-        void BuildMenu()
-        {
-            ToolStripMenuItem Item(string text, Action act, Keys keys = Keys.None, string shown = null)
-            {
-                var i = new ToolStripMenuItem(text, null, (s, e) => act());
-                if (keys != Keys.None) i.ShortcutKeys = keys;
-                if (shown != null) i.ShortcutKeyDisplayString = shown;
-                return i;
-            }
-            ToolStripMenuItem Menu(string text, params ToolStripItem[] items)
-            {
-                var m = new ToolStripMenuItem(text);
-                m.DropDownItems.AddRange(items);
-                menu.Items.Add(m);
-                return m;
-            }
-            ToolStripSeparator Sep() => new ToolStripSeparator();
+        // ---- used by the menus ----
 
-            Menu("&File",
-                Item("&New", App.New, Keys.Control | Keys.N),
-                Item("&Open…", () => App.OpenPanel(this), Keys.Control | Keys.O),
-                Item("Open &Quickly…", () => Js("cmd('open')"), Keys.Control | Keys.Shift | Keys.O),
-                Item("Open &Web Address…", () => Js("cmd('url')")),
-                Item("Paste &Markdown…", () => Js("cmd('paste')"), Keys.Control | Keys.Shift | Keys.V),
-                Sep(),
-                Item("&Save", () => Save(), Keys.Control | Keys.S),
-                Item("Save &As…", () => SaveAs(), Keys.Control | Keys.Shift | Keys.S),
-                Item("&Revert to Saved", Revert),
-                Sep(),
-                Item("Show in &Explorer", ShowInExplorer, Keys.Control | Keys.Shift | Keys.R),
-                Sep(),
-                Item("Export as P&DF…", () => Js("cmd('pdf')")),
-                Item("Export as Word Document (RT&F)…", () => Js("cmd('exportRtf')")),
-                Item("Export as Web Pa&ge…", () => Js("cmd('exportHtml')")),
-                Item("&Print…", () => Js("cmd('print')"), Keys.Control | Keys.P),
-                Sep(),
-                Item("&Close", Close, Keys.Control | Keys.W),
-                Item("E&xit", ExitAll));
-            // Editing keys go straight to the page; these menu items only mirror them.
-            Menu("&Edit",
-                Item("&Undo", () => Exec("document.execCommand('undo')"), Keys.None, "Ctrl+Z"),
-                Item("&Redo", () => Exec("document.execCommand('redo')"), Keys.None, "Ctrl+Y"),
-                Sep(),
-                Item("Cu&t", () => Exec("document.execCommand('cut')"), Keys.None, "Ctrl+X"),
-                Item("&Copy", () => Exec("document.execCommand('copy')"), Keys.None, "Ctrl+C"),
-                Item("&Paste", Paste, Keys.None, "Ctrl+V"),
-                Item("Select &All", () => Exec("document.execCommand('selectAll')"), Keys.None, "Ctrl+A"),
-                Sep(),
-                Item("Copy as Rich Te&xt", () => Js("cmd('rich')"), Keys.Control | Keys.Shift | Keys.C),
-                Item("Copy as &Markdown", () => Js("cmd('copyMd')")),
-                Item("Copy as &HTML", () => Js("cmd('copyHtml')")),
-                Sep(),
-                Item("&Find…", () => Js("cmd('find')"), Keys.Control | Keys.F),
-                Item("Find &Next", () => Js("cmd('findNext')"), Keys.F3),
-                Item("Find Pre&vious", () => Js("cmd('findPrev')"), Keys.Shift | Keys.F3));
-            Menu("&View",
-                Item("&Read", () => Js("mode('read')"), Keys.Control | Keys.D1),
-                Item("&Split", () => Js("mode('split')"), Keys.Control | Keys.D2),
-                Item("&Edit", () => Js("mode('edit')"), Keys.Control | Keys.D3),
-                Sep(),
-                Item("Show or Hide &File List", () => Js("toggleFiles()"), Keys.Control | Keys.Shift | Keys.L),
-                Item("&Wide Page", () => Js("size('w')")),
-                Item("&Zen Mode", () => Js("cmd('zen')"), Keys.Control | Keys.Shift | Keys.F),
-                Item("&Present as Slides", () => Js("cmd('present')")),
-                Item("&Light, Dark or Automatic", () => Js("cmd('theme')")),
-                Item("Se&ttings…", () => Js("cmd('settings')"), Keys.Control | Keys.Oemcomma, "Ctrl+,"),
-                Sep(),
-                Item("&Bigger Text", () => Js("size(1)"), Keys.Control | Keys.Oemplus, "Ctrl++"),
-                Item("S&maller Text", () => Js("size(-1)"), Keys.Control | Keys.OemMinus, "Ctrl+-"),
-                Item("&Actual Size", () => Js("size(0)"), Keys.Control | Keys.D0),
-                Sep(),
-                Item("F&ull Screen", ToggleFullScreen, Keys.F11));
-            Menu("&Help",
-                Item("Markdown Reader &Guide", App.ShowGuide, Keys.F1),
-                Item("&About Markdown Reader", () => MessageBox.Show(this,
-                    "Markdown Reader " + Application.ProductVersion + "\nBy Michael Browne\n\nhttps://github.com/michaelabrowne/markdown-reader",
-                    App.Name, MessageBoxButtons.OK, MessageBoxIcon.Information)));
-        }
-
-        // The WinForms WebView2 control hands shortcut keys it doesn't use to the window,
-        // so the menu shortcuts below work while the page has focus.
-
-        void Paste()
+        public void Paste()
         {
             if (!Clipboard.ContainsText()) return;
             Exec("document.execCommand('insertText', false, " + json.Serialize(Clipboard.GetText()) + ")");
         }
 
-        void ShowInExplorer()
+        public void ShowInExplorer()
         {
             if (FilePath == null) { System.Media.SystemSounds.Beep.Play(); return; }
             Process.Start("explorer.exe", "/select,\"" + FilePath + "\"");
-        }
-
-        static void ExitAll()
-        {
-            foreach (var f in App.Forms.ToList()) { f.Close(); if (!f.IsDisposed && f.Visible) return; }
-        }
-
-        FormWindowState before;
-        void ToggleFullScreen()
-        {
-            if (FormBorderStyle != FormBorderStyle.None)
-            {
-                before = WindowState;
-                FormBorderStyle = FormBorderStyle.None;
-                WindowState = FormWindowState.Normal;
-                WindowState = FormWindowState.Maximized;
-                menu.Visible = false;
-            }
-            else
-            {
-                FormBorderStyle = FormBorderStyle.Sizable;
-                WindowState = before;
-                menu.Visible = true;
-            }
         }
 
         // ---- self-test (used by the Windows build on GitHub) ----
@@ -601,11 +497,13 @@ namespace MarkdownReader
             })()");
             var r = json.Deserialize<Dictionary<string, object>>(result);
             int N(string k) => r.TryGetValue(k, out var v) && v is int i ? i : 0;
-            r["title"] = Text;
-            r["ok"] = r["native"] is bool nb && nb && N("headings") > 0 && N("tables") > 0 && N("images") == N("imagesLoaded") && N("images") > 0 && N("maths") > 0 && N("footnotes") > 0 && N("anchors") > 0;
+            r["title"] = App.Window.Text;
+            r["tabs"] = App.Window.TabCount;
+            r["shown"] = Visible;
+            r["ok"] = App.Window.TabCount == 2 && Visible && r["native"] is bool nb && nb && N("headings") > 0 && N("tables") > 0 && N("images") == N("imagesLoaded") && N("images") > 0 && N("maths") > 0 && N("footnotes") > 0 && N("anchors") > 0;
             File.WriteAllText(App.SelfTestOutput, json.Serialize(r));
             dirty = false;
-            Close();
+            App.Window.Close();
         }
     }
 }

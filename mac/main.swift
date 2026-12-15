@@ -95,7 +95,18 @@ final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDe
     override func data(ofType typeName: String) throws -> Data { Data(text.utf8) }
 
     override var fileURL: URL? {
-        didSet { if ready { DispatchQueue.main.async { self.push(reload: true) } } }
+        didSet {
+            if ready { DispatchQueue.main.async { self.push(reload: true) } }
+            (NSApp.delegate as? AppDelegate)?.sessionChanged()
+        }
+    }
+
+    // An empty window nobody has typed in: the start page. It gives way when a file is opened.
+    var isBlank: Bool { fileURL == nil && !isGuide && suggestedName == nil && text.isEmpty }
+
+    override func close() {
+        super.close()
+        (NSApp.delegate as? AppDelegate)?.sessionChanged()
     }
 
     override func makeWindowControllers() {
@@ -116,6 +127,10 @@ final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDe
         win.center()
         addWindowController(NSWindowController(window: win))
         wv.load(URLRequest(url: URL(string: "mdr://app/index.html")!))
+        if fileURL != nil, let app = NSApp.delegate as? AppDelegate {
+            app.sessionChanged()
+            DispatchQueue.main.async { app.closeBlankDocuments(except: self) }  // once this one has joined the window's tabs
+        }
     }
 
     // Sends the document to the page.
@@ -352,16 +367,53 @@ final class MarkdownDocument: NSDocument, WKScriptMessageHandler, WKNavigationDe
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
+        // The files that were open last time come back, as tabs of one window. A file the app was
+        // launched to open stays in front of them.
+        let last = (UserDefaults.standard.stringArray(forKey: "session") ?? []).filter { FileManager.default.fileExists(atPath: $0) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            guard NSDocumentController.shared.documents.isEmpty else { return }
+            let dc = NSDocumentController.shared
+            let front = dc.documents.first
+            let open = Set(dc.documents.compactMap { $0.fileURL?.path })
+            let restore = last.filter { !open.contains($0) }
+            var left = restore.count
+            for path in restore {
+                dc.openDocument(withContentsOf: URL(fileURLWithPath: path), display: true) { _, _, _ in
+                    left -= 1
+                    if left == 0 {
+                        if let front { front.showWindows() }
+                        else if dc.documents.isEmpty { dc.newDocument(nil) }
+                    }
+                }
+            }
+            guard restore.isEmpty, dc.documents.isEmpty else { return }
             let d = UserDefaults.standard
             if !d.bool(forKey: "shownGuide") { d.set(true, forKey: "shownGuide"); self.showGuide(nil) }
-            else { NSDocumentController.shared.openDocument(nil) }
+            else { dc.newDocument(nil) }  // an empty window with the start page, not the file chooser
         }
+    }
+
+    // The list of open files is written a moment after it changes, and not at all while quitting,
+    // so the windows closing as the app quits don't empty it.
+    private var quitting = false
+    func sessionChanged() {
+        guard !quitting else { return }
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(writeSession), object: nil)
+        perform(#selector(writeSession), with: nil, afterDelay: 1.0)
+    }
+    @objc private func writeSession() {
+        UserDefaults.standard.set(NSDocumentController.shared.documents.compactMap { $0.fileURL?.path }, forKey: "session")
+    }
+    func applicationWillTerminate(_ n: Notification) {
+        quitting = true
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(writeSession), object: nil)
+    }
+
+    func closeBlankDocuments(except keep: NSDocument) {
+        for case let d as MarkdownDocument in NSDocumentController.shared.documents where d !== keep && d.isBlank { d.close() }
     }
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { NSDocumentController.shared.openDocument(nil) }
+        if !flag { NSDocumentController.shared.newDocument(nil) }
         return false
     }
     // A document that didn't come from a file: pasted markdown, or the text at a web address.
