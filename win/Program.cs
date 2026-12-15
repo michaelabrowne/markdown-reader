@@ -1,11 +1,16 @@
 // Markdown Reader for Windows: shows the same page as the Mac app (web/index.html) in WebView2.
 // Each window is one file. Edits save to the file as you type, like the Mac app.
+// One copy of the app runs: opening another file hands it to the copy already running, and
+// the files open when it quits come back the next time.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -22,6 +27,15 @@ namespace MarkdownReader
         public static Icon Icon;
         static Task<CoreWebView2Environment> env;
         static readonly ApplicationContext context = new ApplicationContext();
+
+        static readonly string SessionFile = Path.Combine(DataDir, "session.txt");
+        static readonly string PipeName = "MarkdownReader." + Environment.UserName;
+        static Mutex single;
+        static SynchronizationContext ui;
+        public static bool Exiting;   // File > Exit is closing every window: leave the list of open files as it was
+
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
 
         // Set by --selftest: the window reports what the page drew to this file, then the app quits.
         public static string SelfTestOutput;
@@ -56,7 +70,18 @@ namespace MarkdownReader
                 return 1;
             }
 
+            // A second copy passes its files to the first and leaves. If that fails, it carries on by itself.
+            bool first = true;
+            try { single = new Mutex(true, "Local\\" + PipeName, out first); } catch (Exception) { }
+            if (!first && SendToFirst(args)) return 0;
+
+            // The files that were open last time come back first, so a file named now ends up in front.
+            if (first)
+            {
+                try { foreach (var p in File.ReadAllLines(SessionFile)) if (File.Exists(p)) Open(p); } catch (Exception) { }
+            }
             foreach (var a in args) if (File.Exists(a)) Open(a);
+            if (first) Listen();
             if (Forms.Count == 0)
             {
                 var flag = Path.Combine(DataDir, "shown-guide");
@@ -71,16 +96,93 @@ namespace MarkdownReader
         static void Add(DocumentForm f)
         {
             Forms.Add(f);
-            f.FormClosed += (s, e) => { Forms.Remove(f); if (Forms.Count == 0) context.ExitThread(); };
+            f.FormClosed += (s, e) => { Forms.Remove(f); SaveSession(); if (Forms.Count == 0) context.ExitThread(); };
             f.Show();
+            if (ui == null) ui = SynchronizationContext.Current;
+            SaveSession();
+        }
+
+        // The open files, one per line. Closing the last window keeps it listed, so it comes back next time.
+        public static void SaveSession()
+        {
+            if (Exiting || SelfTestOutput != null || single == null || Forms.Count == 0) return;
+            try { File.WriteAllLines(SessionFile, Forms.Where(f => f.FilePath != null).Select(f => f.FilePath)); } catch (Exception) { }
+        }
+
+        static bool SendToFirst(string[] args)
+        {
+            try
+            {
+                AllowSetForegroundWindow(-1);  // let the running copy bring its window forward
+                using (var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out))
+                {
+                    pipe.Connect(3000);
+                    var bytes = Encoding.UTF8.GetBytes(string.Join("\n", args.Where(File.Exists).Select(Path.GetFullPath)));
+                    pipe.Write(bytes, 0, bytes.Length);
+                }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        // Waits for other copies of the app to pass on the files they were asked to open.
+        static void Listen()
+        {
+            var t = new Thread(() =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        string text;
+                        using (var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1))
+                        {
+                            pipe.WaitForConnection();
+                            using (var r = new StreamReader(pipe, Encoding.UTF8)) text = r.ReadToEnd();
+                        }
+                        var paths = text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (ui != null) ui.Post(_ => Receive(paths), null);
+                    }
+                    catch (Exception) { Thread.Sleep(500); }
+                }
+            }) { IsBackground = true };
+            t.Start();
+        }
+
+        static void Receive(string[] paths)
+        {
+            try
+            {
+                foreach (var p in paths) if (File.Exists(p)) Open(p);
+                if (paths.Length == 0 && Forms.Count > 0) Front(Forms[Forms.Count - 1]);
+            }
+            catch (Exception) { }
+        }
+
+        public static void Front(DocumentForm f)
+        {
+            if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal;
+            f.Activate();
+            SetForegroundWindow(f.Handle);
+        }
+
+        // Ctrl+Tab: the next window, or the one before.
+        public static void Cycle(DocumentForm from, int step)
+        {
+            if (Forms.Count < 2) return;
+            Front(Forms[(Forms.IndexOf(from) + step + Forms.Count) % Forms.Count]);
         }
 
         public static void Open(string path)
         {
             path = Path.GetFullPath(path);
             var open = Forms.FirstOrDefault(f => string.Equals(f.FilePath, path, StringComparison.OrdinalIgnoreCase));
-            if (open != null) { open.Activate(); return; }
-            Add(new DocumentForm(path, false));
+            if (open != null) { Front(open); return; }
+            var f = new DocumentForm(path, false);
+            Add(f);
+            Front(f);
+            // The empty start window gives way to the first file opened.
+            foreach (var b in Forms.Where(x => x != f && x.IsBlank).ToList()) b.Close();
         }
 
         public static void New() => Add(new DocumentForm(null, false));
