@@ -420,7 +420,8 @@ Diagrams go into rich text and Word documents as pictures, drawn in light colour
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.
 - Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too. F3 finds the next match.
-- The app opens with the files that were open when you last closed it, each in its own window. With none, it opens an empty window with a start page. The **Window** menu lists every open file, and Ctrl+Tab goes to the next one.
+- Each file opens as a tab of one window. Ctrl+Tab goes to the next tab and Ctrl+W closes the one in front; so does a click on its ✕ or a middle click. The **Window** menu lists every open file.
+- The app opens with the tabs that were open when you last closed it. With none, it opens an empty tab with a start page.
 
 ### In the browser version
 
