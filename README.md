@@ -26,6 +26,8 @@ A Mac and Windows app for reading and editing markdown files, with a clean black
 
 - Open `.md` files from Finder (Open With, or drag onto the Dock icon), with ⌘O, or from the file list of the current folder.
 - **Open…** (⇧⌘O): recent files with how far you read, pinned folders, Claude Code plans (`~/.claude/plans`), a web address (GitHub, Gist, GitLab and Bitbucket links work as they are), or pasted markdown (⇧⌘V), including text with `\n` written out.
+- Several files can be open at once: as tabs of one window on the Mac, as separate windows on Windows (Window menu, Ctrl+Tab). The files open when you quit come back the next time.
+- With nothing to reopen, the app starts with an empty window and a start page, not a file chooser.
 - If another app changes the file, the page reloads.
 
 **Copying and exporting**
