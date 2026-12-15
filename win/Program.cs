@@ -61,7 +61,7 @@ namespace MarkdownReader
             {
                 var flag = Path.Combine(DataDir, "shown-guide");
                 if (!File.Exists(flag)) { File.WriteAllText(flag, ""); ShowGuide(); }
-                else OpenPanel(null);
+                else New();  // an empty window with the start page, not the file chooser
             }
             if (Forms.Count == 0) return 0;
             Application.Run(context);

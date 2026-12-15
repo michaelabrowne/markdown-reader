@@ -356,12 +356,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard NSDocumentController.shared.documents.isEmpty else { return }
             let d = UserDefaults.standard
             if !d.bool(forKey: "shownGuide") { d.set(true, forKey: "shownGuide"); self.showGuide(nil) }
-            else { NSDocumentController.shared.openDocument(nil) }
+            else { NSDocumentController.shared.newDocument(nil) }  // an empty window with the start page, not the file chooser
         }
     }
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { NSDocumentController.shared.openDocument(nil) }
+        if !flag { NSDocumentController.shared.newDocument(nil) }
         return false
     }
     // A document that didn't come from a file: pasted markdown, or the text at a web address.

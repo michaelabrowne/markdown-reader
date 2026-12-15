@@ -228,6 +228,11 @@ body.zen .stage.read #top{right:22px}
 .native.nofiles .app{grid-template-columns:minmax(0,1fr)}
 .native.nofiles .rail{display:none}
 .note{font-size:12px;color:var(--mute)}
+.start{font:15px/1.5 Inter,system-ui,sans-serif;max-width:30rem;margin:8vh auto 0}
+.start h2{font:600 20px Inter,sans-serif;border:0;margin:0 0 4px;padding:0}
+.start p{color:var(--mute);margin:0 0 18px}
+.start .rowb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.start h3{font:600 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 0 4px}
 @media(max-width:1100px){.stage.read{grid-template-columns:minmax(0,1fr)}.stage.read .toc{display:none}.stage.read #top{right:22px}}
 @media(max-width:760px){
 .app{grid-template-columns:minmax(0,1fr)}
@@ -538,6 +543,7 @@ let anch = [], bodyLines = 1;
 function render() {
   const d = doc(); if (!d) return;
   const [fm, body, , fmLines] = frontMatter(d.text);
+  if (!d.text.trim()) return renderStart(d);
   const html = DOMPurify.sanitize(fm + mdHtml(body, fmLines), { ADD_ATTR: ['target'] });
   const el = $('#doc'); el.innerHTML = html;
   const heads = decorate(el, d);
@@ -552,6 +558,16 @@ function render() {
   onViewScroll();
 }
 
+// An empty document shows a start page in place of a blank one: the ways to open something, and recent files.
+function renderStart(d) {
+  const rec = NATIVE ? recent.slice(0, 8) : [];
+  $('#doc').innerHTML = `<div class="start"><h2>Markdown Reader</h2><p>Start typing in the editor, or open something.</p>
+    <div class="rowb"><button class="btn pri" data-start="browse">Open a file…</button><button class="btn" data-start="open">Recent and folders</button><button class="btn" data-start="paste">Paste markdown</button><button class="btn" data-start="url">Web address</button><button class="btn" data-start="guide">Guide</button></div>` +
+    (rec.length ? '<h3>Recent</h3><ul class="list">' + rec.map(r => itemRow(`data-start="file" data-path="${esc(r.path)}"`, r.name, tidy(r.path.slice(0, r.path.lastIndexOf('/'))), [pct(r.path), ago(r.t)].filter(Boolean).join(' · '))).join('') + '</ul>' : '') + '</div>';
+  anch = []; bodyLines = 1; buildToc([]);
+  $('#stats').textContent = ''; $('#title').textContent = d.name; document.title = d.name + ' · Markdown Reader';
+  onViewScroll();
+}
 // Plain blocks (ASCII diagrams, listings) wider than the reading column widen past it, centred, into the
 // space beside it; only if the window is still too narrow do they shrink, down to a readable size, then scroll.
 function fitPre() {
@@ -1286,6 +1302,8 @@ function showGuide() {
 }
 $('#toc').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.id)?.scrollIntoView(); };
 $('#doc').onclick = e => {
+  const st = e.target.closest('[data-start]');
+  if (st) { const k = st.dataset.start; if (k === 'file') post({ type: 'open', path: st.dataset.path }); else if (k === 'browse') NATIVE ? post({ type: 'openPanel' }) : $('#pickF').click(); else if (k === 'guide') showGuide(); else openDlg(k === 'open' ? 'recent' : k); return; }
   const im = e.target.closest('img.zoom'); if (im && !e.target.closest('a')) { lbList = $$('#doc img.zoom').filter(i => i.naturalWidth); const i = lbList.indexOf(im); if (i >= 0) showLb(i); return; }
   const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href');
   if (h.startsWith('#')) { e.preventDefault(); const s = decodeURIComponent(h.slice(1)); (document.getElementById(s) || [...$('#doc').querySelectorAll('[id]')].find(x => x.id === slug(s, new Set())))?.scrollIntoView(); return; }
