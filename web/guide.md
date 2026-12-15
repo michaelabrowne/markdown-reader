@@ -409,6 +409,7 @@ Diagrams go into rich text and Word documents as pictures, drawn in light colour
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Finder (⇧⌘R) reveals the file; Help > Markdown Reader Guide brings this page back.
 - Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too.
+- The app opens with the files that were open when you last quit, as tabs of one window. With none, it opens an empty window with a start page.
 
 ### In the Windows app
 
@@ -419,6 +420,7 @@ Diagrams go into rich text and Word documents as pictures, drawn in light colour
 - **If another app changes the file**, the page reloads, as long as you have no unsaved edits.
 - File > Show in Explorer (Ctrl+Shift+R) reveals the file; F1 brings this guide back; F11 is full screen.
 - Everything in **Copy**, **Export** and **⋯** is in the File, Edit and View menus too. F3 finds the next match.
+- The app opens with the files that were open when you last closed it, each in its own window. With none, it opens an empty window with a start page. The **Window** menu lists every open file, and Ctrl+Tab goes to the next one.
 
 ### In the browser version
 

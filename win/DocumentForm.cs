@@ -340,6 +340,10 @@ namespace MarkdownReader
 
         // ---- the file ----
 
+        // An empty window nobody has typed in: the start page.
+        public bool IsBlank => FilePath == null && !isGuide && untitledName == null && text.Length == 0;
+        public string Title => DisplayName;
+
         string DisplayName => FilePath != null ? Path.GetFileName(FilePath) : isGuide ? "Markdown Guide" : untitledName ?? "Untitled";
 
         void UpdateTitle() => Text = (dirty ? "*" : "") + DisplayName + " - " + App.Name;
@@ -427,6 +431,7 @@ namespace MarkdownReader
                 var old = FilePath;
                 FilePath = d.FileName;
                 if (!Save()) { FilePath = old; return false; }
+                App.SaveSession();
                 SetPath(d.FileName);
                 Push(true);
                 return true;
@@ -528,6 +533,22 @@ namespace MarkdownReader
                 Item("&Actual Size", () => Js("size(0)"), Keys.Control | Keys.D0),
                 Sep(),
                 Item("F&ull Screen", ToggleFullScreen, Keys.F11));
+            // Every open file, so it is easy to get from one window to another.
+            var windows = Menu("&Window",
+                Item("&Next Window", () => App.Cycle(this, 1), Keys.Control | Keys.Tab),
+                Item("&Previous Window", () => App.Cycle(this, -1), Keys.Control | Keys.Shift | Keys.Tab),
+                Sep());
+            windows.DropDownOpening += (s, e) =>
+            {
+                while (windows.DropDownItems.Count > 3) windows.DropDownItems.RemoveAt(3);
+                foreach (var f in App.Forms)
+                {
+                    var target = f;
+                    var it = Item(target.Title.Replace("&", "&&"), () => App.Front(target));
+                    it.Checked = target == this;
+                    windows.DropDownItems.Add(it);
+                }
+            };
             Menu("&Help",
                 Item("Markdown Reader &Guide", App.ShowGuide, Keys.F1),
                 Item("&About Markdown Reader", () => MessageBox.Show(this,
@@ -552,7 +573,9 @@ namespace MarkdownReader
 
         static void ExitAll()
         {
-            foreach (var f in App.Forms.ToList()) { f.Close(); if (!f.IsDisposed && f.Visible) return; }
+            App.SaveSession();
+            App.Exiting = true;
+            foreach (var f in App.Forms.ToList()) { f.Close(); if (!f.IsDisposed && f.Visible) { App.Exiting = false; return; } }
         }
 
         FormWindowState before;
